@@ -135,7 +135,7 @@ function LibraryHeader({
             {user?.role === "admin" && (
               <button
                 type="button"
-                onClick={() => navigate("/admin/users")}
+                onClick={() => navigate("/admin/overview")}
                 className="app-button-secondary"
               >
                 Administración

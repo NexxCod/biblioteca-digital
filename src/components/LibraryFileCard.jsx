@@ -1,6 +1,9 @@
 import React, { useMemo, useState } from "react";
 import { format } from "date-fns";
 import { Tooltip } from "react-tooltip";
+import fileService from "../services/fileService";
+import FilePreviewModal from "./Modals/FilePreviewModal";
+import { isPreviewable } from "../utils/filePreview";
 
 const typeLabels = {
   pdf: "PDF",
@@ -94,11 +97,14 @@ function LibraryFileCard({
 }) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
+  const [showPreview, setShowPreview] = useState(false);
   const isAdmin = user?.role === "admin";
   const isOwner = user && file.uploadedBy && file.uploadedBy._id === user._id;
   const canModify = isAdmin || isOwner;
   const isLink =
     file.fileType === "video_link" || file.fileType === "generic_link";
+  const canPreview = isPreviewable(file);
+  const canSeeCounts = isAdmin || isOwner;
   const tooltipId = `library-file-${file._id}`;
 
   const detailHtml = useMemo(() => {
@@ -132,12 +138,23 @@ function LibraryFileCard({
     setDownloadError("");
 
     try {
+      fileService.trackAccess(file._id, "download");
       window.open(file.secureUrl, "_blank");
     } catch (_error) {
       setDownloadError("No se pudo abrir el archivo.");
     } finally {
       setIsDownloading(false);
     }
+  };
+
+  const handleLinkClick = () => {
+    fileService.trackAccess(file._id, "open_link");
+  };
+
+  const handlePreviewClick = (event) => {
+    event.preventDefault();
+    event.stopPropagation();
+    setShowPreview(true);
   };
 
   return (
@@ -230,38 +247,70 @@ function LibraryFileCard({
       </div>
 
       <div className="mt-3.5 border-t border-[var(--line-soft)] pt-2.5">
-        <p className="text-xs text-[var(--text-muted)]">
-          {file.uploadedBy?.username || "Desconocido"} ·{" "}
-          {file.createdAt
-            ? format(new Date(file.createdAt), "dd/MM/yyyy")
-            : "Sin fecha"}
-        </p>
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-xs text-[var(--text-muted)]">
+            {file.uploadedBy?.username || "Desconocido"} ·{" "}
+            {file.createdAt
+              ? format(new Date(file.createdAt), "dd/MM/yyyy")
+              : "Sin fecha"}
+          </p>
+          {canSeeCounts && (file.viewCount > 0 || file.downloadCount > 0) && (
+            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--text-soft)]">
+              {file.viewCount > 0 && (
+                <span className="rounded-full bg-white px-1.5 py-0.5 shadow-sm" title="Vistas">
+                  👁 {file.viewCount}
+                </span>
+              )}
+              {file.downloadCount > 0 && (
+                <span className="rounded-full bg-white px-1.5 py-0.5 shadow-sm" title="Descargas/Aperturas">
+                  ⬇ {file.downloadCount}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
         {downloadError && (
           <p className="mt-2 text-sm text-[#8e2b2b]">{downloadError}</p>
         )}
-        {isLink ? (
-          <a
-            href={file.secureUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2.5 inline-flex text-sm font-semibold text-[var(--brand)] hover:text-[var(--brand-strong)]"
-          >
-            Abrir enlace
-          </a>
-        ) : (
-          <a
-            href={file.secureUrl}
-            rel="noopener noreferrer"
-            onClick={file.secureUrl ? handleOpen : (event) => event.preventDefault()}
-            target={file.secureUrl ? "_blank" : undefined}
-            className="mt-2.5 inline-flex text-sm font-semibold text-[var(--brand)] hover:text-[var(--brand-strong)]"
-          >
-            {isDownloading ? "Abriendo..." : "Abrir archivo"}
-          </a>
-        )}
+        <div className="mt-2.5 flex flex-wrap items-center gap-3">
+          {canPreview && (
+            <button
+              type="button"
+              onClick={handlePreviewClick}
+              className="text-sm font-semibold text-[var(--brand)] hover:text-[var(--brand-strong)]"
+            >
+              Vista previa
+            </button>
+          )}
+          {isLink ? (
+            <a
+              href={file.secureUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={handleLinkClick}
+              className="text-sm font-semibold text-[var(--brand)] hover:text-[var(--brand-strong)]"
+            >
+              Abrir enlace
+            </a>
+          ) : (
+            <a
+              href={file.secureUrl}
+              rel="noopener noreferrer"
+              onClick={file.secureUrl ? handleOpen : (event) => event.preventDefault()}
+              target={file.secureUrl ? "_blank" : undefined}
+              className="text-sm font-semibold text-[var(--brand)] hover:text-[var(--brand-strong)]"
+            >
+              {isDownloading ? "Abriendo..." : "Abrir archivo"}
+            </a>
+          )}
+        </div>
       </div>
 
       <Tooltip id={tooltipId} className="tooltip-on-top" />
+
+      {showPreview && (
+        <FilePreviewModal file={file} onClose={() => setShowPreview(false)} />
+      )}
     </article>
   );
 }

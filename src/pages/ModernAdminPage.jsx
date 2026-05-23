@@ -1,5 +1,5 @@
 import React from "react";
-import { NavLink, Navigate, Route, Routes, useLocation } from "react-router-dom";
+import { NavLink, Navigate, Route, Routes, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import UserManagement from "../components/Admin/UserManagement";
 import GroupManagement from "../components/Admin/GroupManagement";
@@ -9,13 +9,17 @@ import PendingApprovalsManagement from "../components/Admin/PendingApprovalsMana
 import SystemSettings from "../components/Admin/SystemSettings";
 import AuditLogView from "../components/Admin/AuditLogView";
 import CommunicationsPanel from "../components/Admin/CommunicationsPanel";
+import DashboardOverview from "../components/Admin/DashboardOverview";
+import FileAccessLogView from "../components/Admin/FileAccessLogView";
 
 const tabs = [
+  { to: "/admin/overview", label: "Resumen", description: "Métricas y uso de la biblioteca." },
   { to: "/admin/users", label: "Usuarios", description: "Accesos, roles y grupos." },
   { to: "/admin/groups", label: "Grupos", description: "Organización y visibilidad." },
   { to: "/admin/tags", label: "Etiquetas", description: "Clasificación y búsqueda." },
   { to: "/admin/pending", label: "Aprobaciones", description: "Archivos pendientes de revisión." },
   { to: "/admin/communications", label: "Comunicaciones", description: "Enviar correos a usuarios." },
+  { to: "/admin/access", label: "Accesos", description: "Quién abrió qué archivo." },
   { to: "/admin/audit", label: "Actividad", description: "Registro de eventos del sistema." },
   { to: "/admin/settings", label: "Configuración", description: "Reglas de subida y políticas." },
   { to: "/admin/integrations", label: "Integraciones", description: "Google Drive y servicios externos." },
@@ -24,6 +28,7 @@ const tabs = [
 function ModernAdminPage() {
   const { user, isLoading: isAuthLoading } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
 
   if (isAuthLoading) {
     return (
@@ -47,7 +52,17 @@ function ModernAdminPage() {
     <div className="page-shell">
       <div className="space-y-6">
         <section className="glass-panel rounded-[30px] px-6 py-6 sm:px-7">
-          <span className="eyebrow">Administración</span>
+          <div className="flex items-center justify-between gap-3">
+            <span className="eyebrow">Administración</span>
+            <button
+              type="button"
+              onClick={() => navigate("/")}
+              className="app-button-ghost"
+              aria-label="Volver a la biblioteca"
+            >
+              ← Biblioteca
+            </button>
+          </div>
           <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
               <h1 className="section-title text-[var(--text-main)]">
@@ -70,7 +85,7 @@ function ModernAdminPage() {
         </section>
 
         <section className="soft-panel rounded-[30px] p-4 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {tabs.map((tab) => (
               <NavLink
                 key={tab.to}
@@ -99,12 +114,14 @@ function ModernAdminPage() {
 
         <section className="soft-panel rounded-[30px] p-5 sm:p-6">
           <Routes>
-            <Route path="/" element={<Navigate to="/admin/users" replace />} />
+            <Route path="/" element={<Navigate to="/admin/overview" replace />} />
+            <Route path="overview" element={<DashboardOverview />} />
             <Route path="users" element={<UserManagement />} />
             <Route path="groups" element={<GroupManagement />} />
             <Route path="tags" element={<TagManagement />} />
             <Route path="pending" element={<PendingApprovalsManagement />} />
             <Route path="communications" element={<CommunicationsPanel />} />
+            <Route path="access" element={<FileAccessLogView />} />
             <Route path="audit" element={<AuditLogView />} />
             <Route path="settings" element={<SystemSettings />} />
             <Route path="integrations" element={<GoogleDriveIntegration />} />
