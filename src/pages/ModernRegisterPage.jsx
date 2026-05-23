@@ -70,16 +70,8 @@ function ModernRegisterPage() {
 
   return (
     <AuthSplitLayout
-      badge="Registro"
       title="Crear cuenta"
-      description="Registra nuevos usuarios con una experiencia más simple y una jerarquía visual más clara."
-      heroTitle="Tu biblioteca ya no necesita verse como una herramienta improvisada."
-      heroDescription="La nueva interfaz prioriza decisiones rápidas, contexto visible y menos dependencia de tooltips o menús secundarios."
-      heroPoints={[
-        { title: "Flujos claros", description: "Registro, acceso y recuperación usan el mismo lenguaje visual." },
-        { title: "Jerarquía real", description: "Las acciones importantes aparecen primero y el ruido visual baja." },
-        { title: "Consistencia", description: "Mismo sistema para biblioteca, autenticación y administración." },
-      ]}
+      description="Completa los datos para registrarte. Recibirás un correo para verificar tu cuenta."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>

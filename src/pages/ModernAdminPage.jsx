@@ -8,12 +8,14 @@ import GoogleDriveIntegration from "../components/Admin/GoogleDriveIntegration";
 import PendingApprovalsManagement from "../components/Admin/PendingApprovalsManagement";
 import SystemSettings from "../components/Admin/SystemSettings";
 import AuditLogView from "../components/Admin/AuditLogView";
+import CommunicationsPanel from "../components/Admin/CommunicationsPanel";
 
 const tabs = [
   { to: "/admin/users", label: "Usuarios", description: "Accesos, roles y grupos." },
   { to: "/admin/groups", label: "Grupos", description: "Organización y visibilidad." },
   { to: "/admin/tags", label: "Etiquetas", description: "Clasificación y búsqueda." },
   { to: "/admin/pending", label: "Aprobaciones", description: "Archivos pendientes de revisión." },
+  { to: "/admin/communications", label: "Comunicaciones", description: "Enviar correos a usuarios." },
   { to: "/admin/audit", label: "Actividad", description: "Registro de eventos del sistema." },
   { to: "/admin/settings", label: "Configuración", description: "Reglas de subida y políticas." },
   { to: "/admin/integrations", label: "Integraciones", description: "Google Drive y servicios externos." },
@@ -68,7 +70,7 @@ function ModernAdminPage() {
         </section>
 
         <section className="soft-panel rounded-[30px] p-4 sm:p-5">
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-8">
             {tabs.map((tab) => (
               <NavLink
                 key={tab.to}
@@ -102,6 +104,7 @@ function ModernAdminPage() {
             <Route path="groups" element={<GroupManagement />} />
             <Route path="tags" element={<TagManagement />} />
             <Route path="pending" element={<PendingApprovalsManagement />} />
+            <Route path="communications" element={<CommunicationsPanel />} />
             <Route path="audit" element={<AuditLogView />} />
             <Route path="settings" element={<SystemSettings />} />
             <Route path="integrations" element={<GoogleDriveIntegration />} />

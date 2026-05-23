@@ -11,6 +11,10 @@
   },
   "dependencies": {
     "@tailwindcss/vite": "^4.1.4",
+    "@tiptap/extension-link": "^3.23.6",
+    "@tiptap/extension-underline": "^3.23.6",
+    "@tiptap/react": "^3.23.6",
+    "@tiptap/starter-kit": "^3.23.6",
     "autoprefixer": "^10.4.21",
     "axios": "^1.8.4",
     "date-fns": "^4.1.0",

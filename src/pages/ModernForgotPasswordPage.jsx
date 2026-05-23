@@ -37,22 +37,10 @@ function ModernForgotPasswordPage() {
 
   return (
     <AuthSplitLayout
-      badge="Recuperación"
       title="Restablecer contraseña"
-      description="Solicita el enlace de recuperación sin perder claridad sobre el siguiente paso."
-      heroTitle="Recuperar acceso no debería sentirse como un flujo de soporte."
-      heroDescription="Esta versión reduce ruido, deja claro qué ocurrirá después y mantiene el mismo tono visual del resto del sistema."
-      heroPoints={[
-        { title: "Claro", description: "Explica el paso siguiente antes de enviar el formulario." },
-        { title: "Sobrio", description: "Mensajes de éxito y error con mejor contraste y jerarquía." },
-        { title: "Consistente", description: "La experiencia mantiene el mismo sistema visual de login y registro." },
-      ]}
+      description="Ingresa tu correo y te enviaremos un enlace para definir una nueva contraseña."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
-        <p className="text-sm leading-6 text-[var(--text-muted)]">
-          Ingresa tu correo electrónico y te enviaremos un enlace para definir una nueva contraseña.
-        </p>
-
         <div>
           <label className="field-label" htmlFor="email">
             Correo electrónico
