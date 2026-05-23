@@ -94,12 +94,55 @@ const updateFile = async (fileId, updateData) => {
   }
 };
 
+const listPendingFiles = async () => {
+  const response = await api.get("/files/pending");
+  return response.data;
+};
+
+const listMyPendingFiles = async () => {
+  const response = await api.get("/files/my-pending");
+  return response.data;
+};
+
+const approveFile = async (fileId) => {
+  const response = await api.patch(`/files/${fileId}/approve`);
+  return response.data;
+};
+
+const rejectFile = async (fileId, rejectionReason) => {
+  const response = await api.patch(`/files/${fileId}/reject`, {
+    rejectionReason,
+  });
+  return response.data;
+};
+
+const moveFile = async (fileId, targetFolderId) => {
+  const response = await api.patch(`/files/${fileId}/move`, {
+    targetFolderId,
+  });
+  return response.data;
+};
+
+const moveFilesBatch = async (fileIds, targetFolderId) => {
+  const response = await api.post(`/files/move-batch`, {
+    fileIds,
+    targetFolderId,
+  });
+  return response.data;
+};
+
 const fileService = {
   listFiles,
   uploadFile,
   addLink,
   deleteFile,
   updateFile,
+  listPendingFiles,
+  listMyPendingFiles,
+  approveFile,
+  rejectFile,
+  moveFile,
+  moveFilesBatch,
 };
 
 export default fileService;

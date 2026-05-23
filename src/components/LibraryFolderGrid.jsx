@@ -7,7 +7,11 @@ function LibraryFolderGrid({
   onFolderClick,
   onDeleteClick,
   onEditClick,
+  onMoveClick,
   user,
+  selectable = false,
+  selectedIds,
+  onToggleSelected,
 }) {
   if (isLoading && (!folders || folders.length === 0)) {
     return (
@@ -35,7 +39,11 @@ function LibraryFolderGrid({
           onFolderClick={onFolderClick}
           onDeleteClick={onDeleteClick}
           onEditClick={onEditClick}
+          onMoveClick={onMoveClick}
           user={user}
+          selectable={selectable}
+          isSelected={selectedIds?.has?.(folder._id) || false}
+          onToggleSelected={onToggleSelected}
         />
       ))}
     </div>

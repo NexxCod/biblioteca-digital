@@ -14,6 +14,8 @@ import UploadFileModal from "../components/Modals/UploadFileModal";
 import AddLinkModal from "../components/Modals/AddLinkModal";
 import ConfirmDeleteModal from "../components/Modals/ConfirmDeleteModal";
 import EditItemModal from "../components/Modals/EditItemModal";
+import MoveItemsModal from "../components/Modals/MoveItemsModal";
+import fileService from "../services/fileService";
 
 const SearchIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -81,6 +83,11 @@ function LibraryHomePage() {
   const [itemToDelete, setItemToDelete] = useState(null);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [itemToEdit, setItemToEdit] = useState(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedFileIds, setSelectedFileIds] = useState(() => new Set());
+  const [selectedFolderIds, setSelectedFolderIds] = useState(() => new Set());
+  const [moveModalItems, setMoveModalItems] = useState(null);
+  const [pendingCount, setPendingCount] = useState(0);
 
   useEffect(() => {
     const fetchRelevantGroups = async () => {
@@ -156,6 +163,69 @@ function LibraryHomePage() {
     setItemToEdit({ ...item, type });
     setIsEditModalOpen(true);
   }, []);
+
+  const toggleFileSelected = useCallback((id) => {
+    setSelectedFileIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const toggleFolderSelected = useCallback((id) => {
+    setSelectedFolderIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }, []);
+
+  const clearSelection = useCallback(() => {
+    setSelectedFileIds(new Set());
+    setSelectedFolderIds(new Set());
+  }, []);
+
+  const exitSelectionMode = useCallback(() => {
+    setSelectionMode(false);
+    clearSelection();
+  }, [clearSelection]);
+
+  const openMoveModalForFolder = useCallback((folder) => {
+    setMoveModalItems([{ _id: folder._id, type: "folder", name: folder.name }]);
+  }, []);
+
+  const openMoveModalForSelection = useCallback(() => {
+    const items = [
+      ...[...selectedFileIds].map((id) => {
+        const f = files.find((file) => file._id === id);
+        return { _id: id, type: "file", name: f?.filename || "" };
+      }),
+      ...[...selectedFolderIds].map((id) => {
+        const f = subfolders.find((folder) => folder._id === id);
+        return { _id: id, type: "folder", name: f?.name || "" };
+      }),
+    ];
+    if (!items.length) return;
+    setMoveModalItems(items);
+  }, [selectedFileIds, selectedFolderIds, files, subfolders]);
+
+  useEffect(() => {
+    if (user?.role !== "admin") return;
+    let cancelled = false;
+    fileService
+      .listPendingFiles()
+      .then((data) => {
+        if (!cancelled) setPendingCount((data.items || []).length);
+      })
+      .catch(() => {
+        if (!cancelled) setPendingCount(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [user, folderIdFromUrl]);
 
   const handleFilterChange = useCallback((filterName, value) => {
     switch (filterName) {
@@ -278,6 +348,58 @@ function LibraryHomePage() {
 
         {contentError && <div className="status-error">{contentError}</div>}
 
+        {user && user.role !== "usuario" && (
+          <section className="flex items-center justify-between rounded-[20px] bg-white/70 px-4 py-2 shadow-sm">
+            <div className="flex items-center gap-3">
+              <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+                <input
+                  type="checkbox"
+                  checked={selectionMode}
+                  onChange={(e) => {
+                    if (!e.target.checked) exitSelectionMode();
+                    else setSelectionMode(true);
+                  }}
+                />
+                Modo selección
+              </label>
+              {selectionMode && (
+                <span className="text-xs text-[var(--text-muted)]">
+                  {selectedFileIds.size + selectedFolderIds.size} seleccionados
+                </span>
+              )}
+            </div>
+            {selectionMode && (selectedFileIds.size + selectedFolderIds.size > 0) && (
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={clearSelection}
+                  className="app-button-ghost"
+                >
+                  Limpiar
+                </button>
+                <button
+                  type="button"
+                  onClick={openMoveModalForSelection}
+                  className="app-button-primary"
+                >
+                  Mover seleccionados
+                </button>
+              </div>
+            )}
+          </section>
+        )}
+
+        {user?.role === "admin" && pendingCount > 0 && (
+          <button
+            type="button"
+            onClick={() => navigate("/admin/pending")}
+            className="w-full rounded-[20px] bg-yellow-50 px-4 py-3 text-left text-sm font-semibold text-yellow-900 shadow-sm hover:bg-yellow-100"
+          >
+            ⚠ Hay {pendingCount} archivo{pendingCount === 1 ? "" : "s"} pendiente
+            {pendingCount === 1 ? "" : "s"} de aprobación. Ir al panel →
+          </button>
+        )}
+
         {isFilterPanelOpen && (
           <LibraryFilterPanel
             filters={{
@@ -311,7 +433,11 @@ function LibraryHomePage() {
             onFolderClick={handleFolderClick}
             onDeleteClick={openConfirmModal}
             onEditClick={openEditModal}
+            onMoveClick={openMoveModalForFolder}
             user={user}
+            selectable={selectionMode}
+            selectedIds={selectedFolderIds}
+            onToggleSelected={toggleFolderSelected}
           />
 
           {showEmptyFolderMessage && !isLoadingContent && (
@@ -348,6 +474,9 @@ function LibraryHomePage() {
               onDeleteClick={openConfirmModal}
               onEditClick={openEditModal}
               user={user}
+              selectable={selectionMode}
+              selectedIds={selectedFileIds}
+              onToggleSelected={toggleFileSelected}
             />
 
             {showPagination && (
@@ -432,6 +561,19 @@ function LibraryHomePage() {
           itemToEdit={itemToEdit}
           groupsToShow={groupsForForms}
           onItemUpdated={refreshData}
+        />
+      )}
+
+      {moveModalItems && (
+        <MoveItemsModal
+          isOpen={Boolean(moveModalItems)}
+          onClose={() => setMoveModalItems(null)}
+          items={moveModalItems}
+          onMoved={() => {
+            setMoveModalItems(null);
+            exitSelectionMode();
+            refreshData();
+          }}
         />
       )}
     </div>

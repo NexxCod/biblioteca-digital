@@ -9,6 +9,9 @@ function LibraryFileGrid({
   onDeleteClick,
   onEditClick,
   user,
+  selectable = false,
+  selectedIds,
+  onToggleSelected,
 }) {
   if (isLoading && (!files || files.length === 0)) {
     return (
@@ -44,6 +47,9 @@ function LibraryFileGrid({
           onDeleteClick={onDeleteClick}
           onEditClick={onEditClick}
           user={user}
+          selectable={selectable}
+          isSelected={selectedIds?.has?.(file._id) || false}
+          onToggleSelected={onToggleSelected}
         />
       ))}
     </div>

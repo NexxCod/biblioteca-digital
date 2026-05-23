@@ -1,101 +1,551 @@
-// src/components/Modals/UploadFileModal.jsx
-import React, { useState, useEffect } from 'react';
-import Modal from '../Modal';
-import UploadFileForm from '../UploadFileForm';
-import fileService from '../../services/fileService';
+import React, { useEffect, useMemo, useState } from "react";
+import Modal from "../Modal";
+import fileService from "../../services/fileService";
+import driveUploadService from "../../services/driveUploadService";
+import appSettingsService from "../../services/appSettingsService";
 
-function UploadFileModal({ isOpen, onClose, targetFolderId, groupsToShow, onFileUploaded }) {
-  const [uploadFile, setUploadFile] = useState(null);
-  const [hasFileSelected, setHasFileSelected] = useState(false);
-  const [description, setDescription] = useState('');
-  const [tags, setTags] = useState(''); // String separado por comas
-  const [groupId, setGroupId] = useState('');
-  const [isUploading, setIsUploading] = useState(false);
-  const [error, setError] = useState('');
-  const [uploadProgress, setUploadProgress] = useState(0);
+const STATUS = {
+  PENDING: "pending",
+  UPLOADING: "uploading",
+  SUCCESS: "success",
+  REJECTED_PENDING: "needs_approval",
+  ERROR: "error",
+};
+
+const DEFAULT_DIRECT_UPLOAD_THRESHOLD_MB = 50;
+
+const generateQueueId = () =>
+  `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+
+const formatBytes = (bytes) => {
+  if (!bytes) return "0 B";
+  const k = 1024;
+  const sizes = ["B", "KB", "MB", "GB"];
+  const i = Math.min(Math.floor(Math.log(bytes) / Math.log(k)), sizes.length - 1);
+  return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
+};
+
+function UploadFileModal({
+  isOpen,
+  onClose,
+  targetFolderId,
+  groupsToShow,
+  onFileUploaded,
+}) {
+  const [queue, setQueue] = useState([]);
+  const [sharedMode, setSharedMode] = useState(true);
+  const [sharedDescription, setSharedDescription] = useState("");
+  const [sharedTags, setSharedTags] = useState("");
+  const [sharedGroupId, setSharedGroupId] = useState("");
+  const [sharedNotify, setSharedNotify] = useState(false);
+  const [isDragging, setIsDragging] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const [globalError, setGlobalError] = useState("");
+  const [settings, setSettings] = useState({
+    directUploadThresholdMb: DEFAULT_DIRECT_UPLOAD_THRESHOLD_MB,
+    maxFileSizeMb: 1024,
+    notifyDefaultEnabled: false,
+  });
 
   useEffect(() => {
-    if (isOpen) {
-      setUploadFile(null);
-      setHasFileSelected(false);
-      setDescription('');
-      setTags('');
-      setGroupId('');
-      setError('');
-      setUploadProgress(0);
-      setIsUploading(false);
-      // Limpiar el input file visualmente (esto es un poco un truco, puede no funcionar en todos los navegadores o configuraciones)
-      const fileInput = document.getElementById('fileUpload'); // Asumiendo que tu input tiene id="fileUpload"
-      if (fileInput) {
-        fileInput.value = "";
-      }
-    }
+    if (!isOpen) return;
+    let cancelled = false;
+    setQueue([]);
+    setSharedMode(true);
+    setSharedDescription("");
+    setSharedTags("");
+    setSharedGroupId("");
+    setGlobalError("");
+    setIsProcessing(false);
+
+    appSettingsService
+      .fetchPublicSettings()
+      .then((data) => {
+        if (cancelled) return;
+        setSettings({
+          directUploadThresholdMb:
+            data.directUploadThresholdMb || DEFAULT_DIRECT_UPLOAD_THRESHOLD_MB,
+          maxFileSizeMb: data.maxFileSizeMb || 1024,
+          notifyDefaultEnabled: Boolean(data.notifyDefaultEnabled),
+        });
+        setSharedNotify(Boolean(data.notifyDefaultEnabled));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSharedNotify(false);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, [isOpen]);
 
-  const handleFileChange = (e) => {
-    const file = e.target.files[0];
-    if (file) {
-      setUploadFile(file);
-      setHasFileSelected(true);
-      setError('');
-    } else {
-      setUploadFile(null);
-      setHasFileSelected(false);
+  const directUploadThresholdBytes = useMemo(
+    () => (settings.directUploadThresholdMb || 50) * 1024 * 1024,
+    [settings.directUploadThresholdMb]
+  );
+
+  const maxFileSizeBytes = useMemo(
+    () => (settings.maxFileSizeMb || 1024) * 1024 * 1024,
+    [settings.maxFileSizeMb]
+  );
+
+  const addFilesToQueue = (filesList) => {
+    const files = Array.from(filesList || []);
+    if (!files.length) return;
+    setGlobalError("");
+    setQueue((prev) => {
+      const next = [...prev];
+      for (const file of files) {
+        if (file.size > maxFileSizeBytes) {
+          next.push({
+            id: generateQueueId(),
+            file,
+            status: STATUS.ERROR,
+            errorMessage: `Excede el tamaño máximo (${settings.maxFileSizeMb} MB).`,
+            progress: 0,
+            description: "",
+            tags: "",
+            groupId: "",
+            notifyOnReady: false,
+          });
+          continue;
+        }
+        next.push({
+          id: generateQueueId(),
+          file,
+          status: STATUS.PENDING,
+          progress: 0,
+          errorMessage: "",
+          description: "",
+          tags: "",
+          groupId: "",
+          notifyOnReady: settings.notifyDefaultEnabled,
+        });
+      }
+      return next;
+    });
+  };
+
+  const updateItem = (id, patch) =>
+    setQueue((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, ...patch } : item))
+    );
+
+  const removeItem = (id) =>
+    setQueue((prev) => prev.filter((item) => item.id !== id));
+
+  const handleDrop = (e) => {
+    e.preventDefault();
+    setIsDragging(false);
+    addFilesToQueue(e.dataTransfer.files);
+  };
+
+  const uploadOne = async (item) => {
+    const metadata = sharedMode
+      ? {
+          description: sharedDescription,
+          tags: sharedTags,
+          groupId: sharedGroupId,
+          notifyOnReady: sharedNotify,
+        }
+      : {
+          description: item.description,
+          tags: item.tags,
+          groupId: item.groupId,
+          notifyOnReady: item.notifyOnReady,
+        };
+
+    updateItem(item.id, {
+      status: STATUS.UPLOADING,
+      progress: 0,
+      errorMessage: "",
+    });
+
+    try {
+      const useDirect = item.file.size > directUploadThresholdBytes;
+      let result;
+
+      if (useDirect) {
+        const session = await driveUploadService.startDirectUploadSession({
+          filename: item.file.name,
+          mimeType: item.file.type || "application/octet-stream",
+          size: item.file.size,
+          description: metadata.description,
+          folderId: targetFolderId,
+          assignedGroupId: metadata.groupId || null,
+          notifyOnReady: Boolean(metadata.notifyOnReady),
+        });
+
+        const driveResponse = await driveUploadService.uploadFileToGoogle(
+          session.uploadUrl,
+          item.file,
+          (percent) => updateItem(item.id, { progress: percent })
+        );
+
+        if (!driveResponse?.id) {
+          throw new Error("Google no devolvió el id del archivo subido.");
+        }
+
+        result = await driveUploadService.finalizeDirectUpload({
+          uploadToken: session.uploadToken,
+          driveFile: { id: driveResponse.id },
+          tags: metadata.tags,
+          description: metadata.description,
+        });
+      } else {
+        const formData = new FormData();
+        formData.append("file", item.file);
+        formData.append("description", metadata.description || "");
+        formData.append("tags", metadata.tags || "");
+        formData.append("folderId", targetFolderId);
+        formData.append("assignedGroupId", metadata.groupId || "");
+        formData.append(
+          "notifyOnReady",
+          metadata.notifyOnReady ? "true" : "false"
+        );
+        result = await fileService.uploadFile(formData, (percent) =>
+          updateItem(item.id, { progress: percent })
+        );
+      }
+
+      updateItem(item.id, {
+        status:
+          result?.status === "pending" ? STATUS.REJECTED_PENDING : STATUS.SUCCESS,
+        progress: 100,
+        result,
+      });
+      return { ok: true, result };
+    } catch (error) {
+      const message =
+        error?.response?.data?.message || error?.message || "Error al subir.";
+      updateItem(item.id, {
+        status: STATUS.ERROR,
+        errorMessage: message,
+      });
+      return { ok: false, error };
     }
   };
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    if (!uploadFile || !targetFolderId) {
-      setError("Selecciona un archivo. Asegúrate de que una carpeta esté seleccionada para la subida.");
+  const startAllUploads = async () => {
+    if (!targetFolderId) {
+      setGlobalError("Selecciona una carpeta antes de subir.");
       return;
     }
-    setIsUploading(true);
-    setError('');
-    setUploadProgress(0);
-
-    try {
-      const formData = new FormData();
-      formData.append('file', uploadFile);
-      formData.append('description', description);
-      formData.append('tags', tags);
-      formData.append('folderId', targetFolderId);
-      formData.append('assignedGroupId', groupId || '');
-
-      await fileService.uploadFile(
-        formData,
-        (progress) => setUploadProgress(progress)
-      );
-
-      onFileUploaded();
-      onClose();
-    } catch (err) {
-      setError(err?.response?.data?.message || err?.message || "Error al subir el archivo.");
-      setUploadProgress(0); // Reset progress on error
-    } finally {
-      setIsUploading(false);
+    const pending = queue.filter((item) => item.status === STATUS.PENDING);
+    if (!pending.length) {
+      setGlobalError("No hay archivos para subir.");
+      return;
     }
+
+    setIsProcessing(true);
+    setGlobalError("");
+
+    // Concurrencia controlada: 3 a la vez
+    const concurrency = 3;
+    let cursor = 0;
+    let anyOk = false;
+
+    const worker = async () => {
+      while (cursor < pending.length) {
+        const idx = cursor++;
+        const item = pending[idx];
+        const { ok } = await uploadOne(item);
+        if (ok) anyOk = true;
+      }
+    };
+
+    await Promise.all(
+      Array.from({ length: Math.min(concurrency, pending.length) }, () =>
+        worker()
+      )
+    );
+
+    setIsProcessing(false);
+    if (anyOk && onFileUploaded) onFileUploaded();
+  };
+
+  const closeIfIdle = () => {
+    if (isProcessing) return;
+    onClose();
+  };
+
+  if (!isOpen) return null;
+
+  const allDone =
+    queue.length > 0 && queue.every((i) => i.status !== STATUS.PENDING);
+  const hasErrors = queue.some((i) => i.status === STATUS.ERROR);
+  const hasPending = queue.some(
+    (i) => i.status === STATUS.REJECTED_PENDING
+  );
+
+  return (
+    <Modal isOpen={isOpen} onClose={closeIfIdle} title="Subir archivos">
+      <div className="space-y-4">
+        <div
+          onDragOver={(e) => {
+            e.preventDefault();
+            setIsDragging(true);
+          }}
+          onDragLeave={() => setIsDragging(false)}
+          onDrop={handleDrop}
+          className={`rounded-[20px] border-2 border-dashed px-5 py-6 text-center transition-colors ${
+            isDragging
+              ? "border-[var(--brand)] bg-[var(--brand-soft)]"
+              : "border-[var(--line-soft)] bg-white/60"
+          }`}
+        >
+          <p className="text-sm text-[var(--text-muted)]">
+            Arrastra archivos aquí o
+          </p>
+          <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
+            Seleccionar
+            <input
+              type="file"
+              multiple
+              className="hidden"
+              onChange={(e) => addFilesToQueue(e.target.files)}
+            />
+          </label>
+          <p className="mt-3 text-xs text-[var(--text-soft)]">
+            Tamaño máximo por archivo: {settings.maxFileSizeMb} MB. Archivos &gt;{" "}
+            {settings.directUploadThresholdMb} MB se suben directo a Google.
+          </p>
+        </div>
+
+        {queue.length > 0 && (
+          <div className="flex items-center justify-between rounded-full bg-white/70 px-4 py-2 shadow-sm">
+            <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+              <input
+                type="checkbox"
+                checked={sharedMode}
+                onChange={(e) => setSharedMode(e.target.checked)}
+              />
+              Aplicar misma descripción/etiquetas/grupo a todos
+            </label>
+            <span className="text-xs text-[var(--text-soft)]">
+              {queue.length} archivo{queue.length === 1 ? "" : "s"}
+            </span>
+          </div>
+        )}
+
+        {queue.length > 0 && sharedMode && (
+          <div className="space-y-3 rounded-[20px] bg-white/70 px-4 py-4 shadow-sm">
+            <div>
+              <label className="field-label">Descripción</label>
+              <textarea
+                value={sharedDescription}
+                onChange={(e) => setSharedDescription(e.target.value)}
+                rows={2}
+                className="app-textarea"
+              />
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div>
+                <label className="field-label">Etiquetas (coma)</label>
+                <input
+                  type="text"
+                  value={sharedTags}
+                  onChange={(e) => setSharedTags(e.target.value)}
+                  className="app-input"
+                  placeholder="ej: anatomía, examen"
+                />
+              </div>
+              <div>
+                <label className="field-label">Grupo</label>
+                <select
+                  value={sharedGroupId}
+                  onChange={(e) => setSharedGroupId(e.target.value)}
+                  className="app-select"
+                >
+                  <option value="">Público (según permisos)</option>
+                  {groupsToShow?.map((g) => (
+                    <option key={g._id} value={g._id}>
+                      {g.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+            <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+              <input
+                type="checkbox"
+                checked={sharedNotify}
+                onChange={(e) => setSharedNotify(e.target.checked)}
+              />
+              Notificar por correo a los usuarios con acceso
+            </label>
+          </div>
+        )}
+
+        <div className="max-h-[300px] space-y-2 overflow-y-auto">
+          {queue.map((item) => (
+            <QueueItem
+              key={item.id}
+              item={item}
+              sharedMode={sharedMode}
+              groupsToShow={groupsToShow}
+              onUpdate={(patch) => updateItem(item.id, patch)}
+              onRemove={() => removeItem(item.id)}
+              onRetry={() => uploadOne(item)}
+              isProcessing={isProcessing}
+            />
+          ))}
+        </div>
+
+        {globalError && <p className="status-error">{globalError}</p>}
+
+        <div className="flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
+          <p className="text-xs text-[var(--text-muted)]">
+            {hasPending &&
+              "Algunos archivos quedaron pendientes de aprobación por su tipo."}
+            {hasErrors && " Revisa los errores y reintenta."}
+          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={closeIfIdle}
+              disabled={isProcessing}
+              className="app-button-ghost"
+            >
+              {allDone ? "Cerrar" : "Cancelar"}
+            </button>
+            <button
+              type="button"
+              onClick={startAllUploads}
+              disabled={
+                isProcessing ||
+                !queue.some((i) => i.status === STATUS.PENDING) ||
+                !targetFolderId
+              }
+              className="app-button-primary"
+            >
+              {isProcessing ? "Subiendo..." : "Subir todo"}
+            </button>
+          </div>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function QueueItem({
+  item,
+  sharedMode,
+  groupsToShow,
+  onUpdate,
+  onRemove,
+  onRetry,
+  isProcessing,
+}) {
+  const labelByStatus = {
+    [STATUS.PENDING]: "En cola",
+    [STATUS.UPLOADING]: `Subiendo ${item.progress}%`,
+    [STATUS.SUCCESS]: "Listo",
+    [STATUS.REJECTED_PENDING]: "Pendiente de aprobación",
+    [STATUS.ERROR]: "Error",
+  };
+  const colorByStatus = {
+    [STATUS.PENDING]: "bg-gray-100 text-gray-700",
+    [STATUS.UPLOADING]: "bg-blue-100 text-blue-800",
+    [STATUS.SUCCESS]: "bg-green-100 text-green-800",
+    [STATUS.REJECTED_PENDING]: "bg-yellow-100 text-yellow-800",
+    [STATUS.ERROR]: "bg-red-100 text-red-800",
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Subir Nuevo Archivo">
-      <UploadFileForm
-        description={description}
-        setDescription={setDescription}
-        tags={tags}
-        setTags={setTags}
-        groupId={groupId}
-        setGroupId={setGroupId}
-        groupsToShow={groupsToShow}
-        onFileChange={handleFileChange} // El formulario necesita este handler
-        onSubmit={handleSubmit}
-        onCancel={onClose}
-        isLoading={isUploading}
-        error={error}
-        hasFileSelected={hasFileSelected} // El formulario lo usa para habilitar/deshabilitar el submit
-        uploadProgress={uploadProgress}
-      />
-    </Modal>
+    <div className="rounded-[16px] bg-white/80 px-3 py-3 shadow-sm">
+      <div className="flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-medium text-[var(--text-main)]">
+            {item.file.name}
+          </p>
+          <p className="text-xs text-[var(--text-soft)]">
+            {formatBytes(item.file.size)}
+          </p>
+        </div>
+        <span
+          className={`shrink-0 rounded-full px-2 py-1 text-xs font-semibold ${
+            colorByStatus[item.status]
+          }`}
+        >
+          {labelByStatus[item.status]}
+        </span>
+        {(item.status === STATUS.ERROR ||
+          item.status === STATUS.PENDING) &&
+          !isProcessing && (
+            <button
+              type="button"
+              onClick={onRemove}
+              className="text-xs text-[var(--text-muted)] hover:text-red-600"
+            >
+              Quitar
+            </button>
+          )}
+        {item.status === STATUS.ERROR && !isProcessing && (
+          <button
+            type="button"
+            onClick={onRetry}
+            className="text-xs text-blue-600 hover:underline"
+          >
+            Reintentar
+          </button>
+        )}
+      </div>
+
+      {item.status === STATUS.UPLOADING && (
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[rgba(24,49,45,0.1)]">
+          <div
+            className="h-1.5 rounded-full bg-[var(--brand)] transition-all"
+            style={{ width: `${item.progress}%` }}
+          />
+        </div>
+      )}
+
+      {item.status === STATUS.ERROR && (
+        <p className="mt-1 text-xs text-red-600">{item.errorMessage}</p>
+      )}
+
+      {!sharedMode && item.status === STATUS.PENDING && (
+        <div className="mt-3 grid gap-2 sm:grid-cols-2">
+          <input
+            type="text"
+            value={item.description}
+            onChange={(e) => onUpdate({ description: e.target.value })}
+            placeholder="Descripción"
+            className="app-input"
+          />
+          <input
+            type="text"
+            value={item.tags}
+            onChange={(e) => onUpdate({ tags: e.target.value })}
+            placeholder="Etiquetas (coma)"
+            className="app-input"
+          />
+          <select
+            value={item.groupId}
+            onChange={(e) => onUpdate({ groupId: e.target.value })}
+            className="app-select sm:col-span-1"
+          >
+            <option value="">Público</option>
+            {groupsToShow?.map((g) => (
+              <option key={g._id} value={g._id}>
+                {g.name}
+              </option>
+            ))}
+          </select>
+          <label className="flex items-center gap-2 text-xs text-[var(--text-main)]">
+            <input
+              type="checkbox"
+              checked={item.notifyOnReady}
+              onChange={(e) =>
+                onUpdate({ notifyOnReady: e.target.checked })
+              }
+            />
+            Notificar
+          </label>
+        </div>
+      )}
+    </div>
   );
 }
 
