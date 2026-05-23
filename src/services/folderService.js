@@ -90,14 +90,38 @@ const updateFolder = async (folderId, updateData) => {
     }
 };
 
+const listAllFolders = async () => {
+    try {
+        const response = await api.get('/folders/all');
+        return response.data;
+    } catch (error) {
+        console.error('Error obteniendo árbol de carpetas:', error);
+        throw error;
+    }
+};
+
+const moveFolder = async (folderId, targetParentFolderId) => {
+    if (!folderId) throw new Error('Se requiere folderId.');
+    try {
+        const response = await api.patch(`/folders/${folderId}/move`, {
+            targetParentFolderId: targetParentFolderId || null,
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error moviendo carpeta:', error);
+        throw error;
+    }
+};
+
 // Exportamos las funciones del servicio
 const folderService = {
     listFolders,
+    listAllFolders,
     createFolder,
     getFolderDetails,
     deleteFolder,
     updateFolder,
-    // ...
+    moveFolder,
 };
 
 export default folderService;

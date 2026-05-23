@@ -20,12 +20,23 @@ const TrashIcon = () => (
   </svg>
 );
 
+const MoveIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+    <path d="M10 3.5a1 1 0 0 1 .7.3l3 3a1 1 0 0 1-1.4 1.4L11 6.9V13a1 1 0 1 1-2 0V6.9L7.7 8.2A1 1 0 0 1 6.3 6.8l3-3a1 1 0 0 1 .7-.3Z" />
+    <path d="M3 14a1 1 0 1 1 2 0v2h10v-2a1 1 0 1 1 2 0v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2Z" />
+  </svg>
+);
+
 function LibraryFolderCard({
   folder,
   onFolderClick,
   onDeleteClick,
   onEditClick,
+  onMoveClick,
   user,
+  selectable = false,
+  isSelected = false,
+  onToggleSelected,
 }) {
   const isAdmin = user?.role === "admin";
   const isOwner = user && folder.createdBy && folder.createdBy._id === user._id;
@@ -33,16 +44,43 @@ function LibraryFolderCard({
 
   return (
     <article
-      className="group soft-panel cursor-pointer rounded-[24px] p-4"
+      className={`group soft-panel cursor-pointer rounded-[24px] p-4 ${
+        isSelected ? "ring-2 ring-[var(--brand)]" : ""
+      }`}
       onClick={() => onFolderClick(folder)}
       title={folder.name}
     >
       <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--warm-soft)] text-[var(--warm)]">
-          <FolderIcon />
+        <div className="flex items-start gap-2">
+          {selectable && canModify && (
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onClick={(e) => e.stopPropagation()}
+              onChange={() => onToggleSelected?.(folder._id)}
+              className="mt-1 h-4 w-4"
+              aria-label={`Seleccionar ${folder.name}`}
+            />
+          )}
+          <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--warm-soft)] text-[var(--warm)]">
+            <FolderIcon />
+          </div>
         </div>
         {canModify && (
           <div className="flex items-center gap-2 opacity-100 transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100">
+            {onMoveClick && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  onMoveClick(folder, "folder");
+                }}
+                className="rounded-full bg-white p-2 text-[var(--brand)] shadow-sm"
+                title="Mover carpeta"
+              >
+                <MoveIcon />
+              </button>
+            )}
             {onEditClick && (
               <button
                 type="button"

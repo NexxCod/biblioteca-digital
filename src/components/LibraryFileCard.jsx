@@ -12,7 +12,30 @@ const typeLabels = {
   generic_link: "Enlace",
   video: "Video",
   audio: "Audio",
+  archive: "Comprimido",
   other: "Archivo",
+};
+
+const StatusBadge = ({ status, rejectionReason }) => {
+  if (!status || status === "approved") return null;
+  if (status === "pending") {
+    return (
+      <span className="rounded-full bg-yellow-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-yellow-800">
+        Pendiente
+      </span>
+    );
+  }
+  if (status === "rejected") {
+    return (
+      <span
+        className="rounded-full bg-red-100 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-red-800"
+        title={rejectionReason || ""}
+      >
+        Rechazado
+      </span>
+    );
+  }
+  return null;
 };
 
 const FileIcon = ({ fileType }) => {
@@ -24,6 +47,7 @@ const FileIcon = ({ fileType }) => {
     generic_link: "text-[#5b6f68] bg-[#edf1ee]",
     video: "text-[#8b4f2e] bg-[#f4e1d5]",
     audio: "text-[#355f63] bg-[#dfeff1]",
+    archive: "text-[#7a4a17] bg-[#f3e5cc]",
     other: "text-[var(--text-muted)] bg-[#edf1ee]",
   };
 
@@ -59,7 +83,15 @@ const formatBytes = (bytes, decimals = 1) => {
   return `${parseFloat((bytes / Math.pow(k, i)).toFixed(dm))} ${sizes[i]}`;
 };
 
-function LibraryFileCard({ file, onDeleteClick, onEditClick, user }) {
+function LibraryFileCard({
+  file,
+  onDeleteClick,
+  onEditClick,
+  user,
+  selectable = false,
+  isSelected = false,
+  onToggleSelected,
+}) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const isAdmin = user?.role === "admin";
@@ -112,6 +144,15 @@ function LibraryFileCard({ file, onDeleteClick, onEditClick, user }) {
     <article className="group soft-panel flex h-full flex-col rounded-[22px] p-3.5 sm:p-4">
       <div className="mb-3 flex items-start justify-between gap-3">
         <div className="flex items-start gap-3">
+          {selectable && (
+            <input
+              type="checkbox"
+              checked={isSelected}
+              onChange={() => onToggleSelected?.(file._id)}
+              className="mt-1 h-4 w-4"
+              aria-label={`Seleccionar ${file.filename}`}
+            />
+          )}
           <FileIcon fileType={file.fileType} />
           <div>
             <p className="rounded-full bg-white px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-[var(--text-soft)] shadow-sm">
@@ -157,9 +198,15 @@ function LibraryFileCard({ file, onDeleteClick, onEditClick, user }) {
       </div>
 
       <div className="flex-1">
-        <h3 className="line-clamp-2 text-[15px] font-semibold text-[var(--text-main)]">
-          {file.filename}
-        </h3>
+        <div className="flex items-start gap-2">
+          <h3 className="line-clamp-2 flex-1 text-[15px] font-semibold text-[var(--text-main)]">
+            {file.filename}
+          </h3>
+          <StatusBadge
+            status={file.status}
+            rejectionReason={file.rejectionReason}
+          />
+        </div>
         {file.description && (
           <p className="mt-1 line-clamp-1 text-sm text-[var(--text-muted)]">
             {file.description}
