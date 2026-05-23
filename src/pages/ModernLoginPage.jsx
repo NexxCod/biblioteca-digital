@@ -101,13 +101,8 @@ function ModernLoginPage() {
 
   return (
     <AuthSplitLayout
-      badge="Acceso"
       title="Iniciar sesión"
       description="Accede con tu cuenta."
-      heroTitle=""
-      heroDescription=""
-      heroPoints={[]}
-      hideHero
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>

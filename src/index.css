@@ -399,3 +399,64 @@ textarea:focus-visible {
     display: none;
   }
 }
+
+/* Tiptap rich text editor */
+.tiptap-content {
+  outline: none;
+}
+.tiptap-content p {
+  margin: 0 0 0.5em 0;
+}
+.tiptap-content p:last-child {
+  margin-bottom: 0;
+}
+.tiptap-content h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.8em 0 0.4em 0;
+  color: var(--text-main);
+}
+.tiptap-content h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0.7em 0 0.3em 0;
+  color: var(--text-main);
+}
+.tiptap-content ul,
+.tiptap-content ol {
+  margin: 0 0 0.5em 1.4em;
+  padding: 0;
+}
+.tiptap-content ul {
+  list-style: disc;
+}
+.tiptap-content ol {
+  list-style: decimal;
+}
+.tiptap-content li {
+  margin-bottom: 0.2em;
+}
+.tiptap-content blockquote {
+  margin: 0.5em 0;
+  padding-left: 0.9em;
+  border-left: 3px solid var(--line-soft);
+  color: var(--text-muted);
+  font-style: italic;
+}
+.tiptap-content a {
+  color: var(--brand);
+  text-decoration: underline;
+}
+.tiptap-content strong {
+  font-weight: 700;
+}
+.tiptap-content u {
+  text-decoration: underline;
+}
+.tiptap-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--text-soft);
+  pointer-events: none;
+  height: 0;
+  float: left;
+}

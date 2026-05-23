@@ -63,16 +63,8 @@ function ModernResetPasswordPage() {
 
   return (
     <AuthSplitLayout
-      badge="Nueva contraseña"
       title="Definir nueva contraseña"
-      description="Cierra el flujo de recuperación con una pantalla más clara, menos técnica y más confiable."
-      heroTitle="La recuperación termina mejor cuando el último paso también está bien diseñado."
-      heroDescription="La interfaz evita ambigüedad, explica qué pasará y mantiene un tono visual consistente con el resto del sistema."
-      heroPoints={[
-        { title: "Validación clara", description: "Las reglas de contraseña aparecen donde importan." },
-        { title: "Cierre limpio", description: "El usuario entiende cuándo el cambio fue exitoso y qué sigue." },
-        { title: "Sin ruido", description: "Menos cajas y mensajes dispersos, más foco en la tarea." },
-      ]}
+      description="Elige una contraseña de al menos 6 caracteres."
     >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
