@@ -131,6 +131,16 @@ const moveFilesBatch = async (fileIds, targetFolderId) => {
   return response.data;
 };
 
+const trackAccess = async (fileId, action) => {
+  if (!fileId) return;
+  try {
+    await api.post(`/files/${fileId}/access`, { action });
+  } catch (error) {
+    // No bloqueamos la UX si falla el tracking.
+    console.warn("No se pudo registrar acceso:", error?.message);
+  }
+};
+
 const fileService = {
   listFiles,
   uploadFile,
@@ -143,6 +153,7 @@ const fileService = {
   rejectFile,
   moveFile,
   moveFilesBatch,
+  trackAccess,
 };
 
 export default fileService;
