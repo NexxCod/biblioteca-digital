@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { format } from "date-fns";
+import toast from "react-hot-toast";
 import Modal from "../Modal";
 import commentService from "../../services/commentService";
 import { useAuth } from "../../contexts/AuthContext";
@@ -55,8 +56,9 @@ function CommentsModal({ file, onClose }) {
     try {
       await commentService.remove(id);
       setItems((prev) => prev.filter((c) => c._id !== id));
+      toast.success("Comentario eliminado.");
     } catch (err) {
-      alert(err?.response?.data?.message || "No se pudo eliminar.");
+      toast.error(err?.response?.data?.message || "No se pudo eliminar.");
     }
   };
 

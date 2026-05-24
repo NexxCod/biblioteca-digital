@@ -151,14 +151,14 @@ textarea:focus-visible {
 }
 
 .app-button-primary {
-  background: linear-gradient(135deg, var(--brand) 0%, #236158 100%);
+  background: linear-gradient(135deg, var(--brand-bg) 0%, #236158 100%);
   color: white;
   box-shadow: 0 12px 28px rgba(21, 74, 67, 0.2);
 }
 
 .app-button-primary:hover {
   transform: translateY(-1px);
-  background: linear-gradient(135deg, var(--brand-strong) 0%, var(--brand) 100%);
+  background: linear-gradient(135deg, var(--brand-bg-strong) 0%, var(--brand-bg) 100%);
 }
 
 .app-button-secondary {
@@ -275,46 +275,6 @@ textarea:focus-visible {
   color: #8b4f2e;
 }
 
-.auth-shell {
-  min-height: 100vh;
-  display: grid;
-  grid-template-columns: minmax(0, 0.95fr) minmax(320px, 470px);
-  gap: 20px;
-  align-items: stretch;
-  padding: 18px;
-}
-
-.auth-hero,
-.auth-panel {
-  border-radius: 32px;
-}
-
-.auth-hero {
-  position: relative;
-  overflow: hidden;
-  padding: clamp(22px, 4vw, 42px);
-  background:
-    radial-gradient(circle at top left, rgba(244, 225, 213, 0.92), transparent 30%),
-    linear-gradient(145deg, #113d37 0%, #1a544c 55%, #2c6c63 100%);
-  color: white;
-  box-shadow: 0 32px 80px rgba(17, 61, 55, 0.24);
-}
-
-.auth-hero::after {
-  content: "";
-  position: absolute;
-  inset: auto -8% -28% auto;
-  width: 320px;
-  height: 320px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.08);
-  filter: blur(0);
-}
-
-.auth-panel {
-  padding: clamp(22px, 4vw, 34px);
-}
-
 .auth-link {
   color: var(--brand);
   font-weight: 700;
@@ -370,33 +330,9 @@ textarea:focus-visible {
   font-weight: 700;
 }
 
-@media (max-width: 1100px) {
-  .auth-shell {
-    grid-template-columns: 1fr;
-  }
-
-  .auth-hero {
-    padding: 24px;
-  }
-}
-
 @media (max-width: 768px) {
   .page-shell {
     padding: 18px 14px 42px;
-  }
-
-  .auth-shell {
-    padding: 16px;
-    gap: 16px;
-  }
-
-  .auth-hero,
-  .auth-panel {
-    border-radius: 24px;
-  }
-
-  .auth-hero {
-    display: none;
   }
 }
 
@@ -459,4 +395,269 @@ textarea:focus-visible {
   pointer-events: none;
   height: 0;
   float: left;
+}
+
+/* ============================================================ */
+/* Dark mode                                                     */
+/* Palette tuned for WCAG AA on body copy (>=4.5:1)              */
+/* ============================================================ */
+:root[data-theme="dark"] {
+  --bg-main: #0d1413;
+  --bg-accent: #131e1c;
+  --bg-soft: rgba(22, 30, 28, 0.8);
+  --panel-strong: rgba(26, 36, 33, 0.92);
+  --panel-muted: rgba(22, 30, 28, 0.94);
+  --line-soft: rgba(255, 255, 255, 0.1);
+  --line-strong: rgba(255, 255, 255, 0.2);
+  --text-main: #f1f5f3;     /* ~16:1 vs panel */
+  --text-muted: #c2cfca;    /* ~9:1 vs panel  */
+  --text-soft: #94a6a0;     /* ~5:1 vs panel  */
+  /* `--brand` se usa para texto/iconos sobre fondos oscuros (claro). */
+  --brand: #5fe5cb;
+  --brand-strong: #88f0d8;
+  --brand-soft: rgba(95, 229, 203, 0.18);
+  /* `--brand-bg` para fondos sólidos con texto blanco encima (oscuro). */
+  --brand-bg: #167a68;
+  --brand-bg-strong: #1c9a83;
+  --warm: #f29869;
+  --warm-soft: rgba(242, 152, 105, 0.22);
+  --shadow-soft: 0 18px 60px rgba(0, 0, 0, 0.55);
+  --shadow-card: 0 12px 40px rgba(0, 0, 0, 0.45);
+  --surface-1: rgba(40, 52, 49, 0.9);
+}
+
+/* Default en light: el fondo de botones de marca usa --brand directo. */
+:root {
+  --brand-bg: var(--brand);
+  --brand-bg-strong: var(--brand-strong);
+}
+
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at top left, rgba(28, 78, 70, 0.5), transparent 40%),
+    radial-gradient(circle at 82% 18%, rgba(78, 42, 22, 0.4), transparent 30%),
+    linear-gradient(180deg, #0a1110 0%, #0d1413 60%, #060b0a 100%);
+}
+
+:root[data-theme="dark"] ::selection {
+  background: rgba(95, 229, 203, 0.32);
+  color: #062721;
+}
+
+/* Panel surfaces */
+:root[data-theme="dark"] .glass-panel {
+  background: var(--panel-strong);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-theme="dark"] .soft-panel {
+  background: var(--panel-muted);
+  border-color: rgba(255, 255, 255, 0.07);
+}
+
+/* Inputs */
+:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select,
+:root[data-theme="dark"] .app-input,
+:root[data-theme="dark"] .app-textarea,
+:root[data-theme="dark"] .app-select {
+  background-color: rgba(18, 26, 24, 0.92);
+  color: var(--text-main);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder,
+:root[data-theme="dark"] .app-input::placeholder,
+:root[data-theme="dark"] .app-textarea::placeholder {
+  color: var(--text-soft);
+  opacity: 1;
+}
+
+/* Focus ring */
+:root[data-theme="dark"] button:focus-visible,
+:root[data-theme="dark"] a:focus-visible,
+:root[data-theme="dark"] input:focus-visible,
+:root[data-theme="dark"] select:focus-visible,
+:root[data-theme="dark"] textarea:focus-visible {
+  box-shadow: 0 0 0 4px rgba(95, 229, 203, 0.22);
+}
+
+/* Tiptap */
+:root[data-theme="dark"] .tiptap-content {
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .tiptap-content blockquote {
+  color: var(--text-muted);
+  border-left-color: rgba(255, 255, 255, 0.18);
+}
+:root[data-theme="dark"] .tiptap-content a {
+  color: var(--brand-strong);
+}
+
+/* Tailwind utility surface overrides */
+:root[data-theme="dark"] .bg-white {
+  background-color: rgba(38, 50, 47, 0.92) !important;
+  color: var(--text-main);
+}
+:root[data-theme="dark"] .bg-white\/70,
+:root[data-theme="dark"] .bg-white\/80,
+:root[data-theme="dark"] .bg-white\/85,
+:root[data-theme="dark"] .bg-white\/90,
+:root[data-theme="dark"] .bg-white\/95 {
+  background-color: rgba(30, 40, 37, 0.9) !important;
+}
+:root[data-theme="dark"] .bg-white\/55,
+:root[data-theme="dark"] .bg-white\/60 {
+  background-color: rgba(26, 36, 33, 0.7) !important;
+}
+:root[data-theme="dark"] .border-white,
+:root[data-theme="dark"] .border-white\/60,
+:root[data-theme="dark"] .border-white\/70 {
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+/* Tailwind text grays */
+:root[data-theme="dark"] .text-gray-400 { color: #94a6a0 !important; }
+:root[data-theme="dark"] .text-gray-500 { color: #a3b5af !important; }
+:root[data-theme="dark"] .text-gray-600 { color: #b7c6c1 !important; }
+:root[data-theme="dark"] .text-gray-700 { color: #cfdad6 !important; }
+:root[data-theme="dark"] .text-gray-800 { color: #e2ebe7 !important; }
+
+/* Status pills: hover-readable on dark */
+:root[data-theme="dark"] .bg-yellow-50 { background-color: rgba(202, 138, 4, 0.15) !important; }
+:root[data-theme="dark"] .bg-yellow-100 { background-color: rgba(202, 138, 4, 0.22) !important; }
+:root[data-theme="dark"] .text-yellow-700,
+:root[data-theme="dark"] .text-yellow-800,
+:root[data-theme="dark"] .text-yellow-900 { color: #fbd667 !important; }
+
+:root[data-theme="dark"] .bg-red-50 { background-color: rgba(220, 38, 38, 0.16) !important; }
+:root[data-theme="dark"] .bg-red-100 { background-color: rgba(220, 38, 38, 0.25) !important; }
+:root[data-theme="dark"] .text-red-600,
+:root[data-theme="dark"] .text-red-700,
+:root[data-theme="dark"] .text-red-800,
+:root[data-theme="dark"] .text-red-900 { color: #ff8a80 !important; }
+
+:root[data-theme="dark"] .bg-green-50 { background-color: rgba(34, 197, 94, 0.16) !important; }
+:root[data-theme="dark"] .bg-green-100 { background-color: rgba(34, 197, 94, 0.22) !important; }
+:root[data-theme="dark"] .text-green-700,
+:root[data-theme="dark"] .text-green-800 { color: #6ee7b7 !important; }
+
+:root[data-theme="dark"] .bg-blue-50,
+:root[data-theme="dark"] .bg-blue-50\/60 { background-color: rgba(59, 130, 246, 0.14) !important; }
+:root[data-theme="dark"] .bg-blue-100 { background-color: rgba(59, 130, 246, 0.22) !important; }
+:root[data-theme="dark"] .text-blue-700,
+:root[data-theme="dark"] .text-blue-800,
+:root[data-theme="dark"] .text-blue-900 { color: #9ec5ff !important; }
+
+:root[data-theme="dark"] .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; }
+:root[data-theme="dark"] .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.22) !important; }
+:root[data-theme="dark"] .text-emerald-700,
+:root[data-theme="dark"] .text-emerald-800,
+:root[data-theme="dark"] .text-emerald-900 { color: #6ee7b7 !important; }
+
+:root[data-theme="dark"] .bg-amber-50 { background-color: rgba(217, 119, 6, 0.15) !important; }
+:root[data-theme="dark"] .bg-amber-100 { background-color: rgba(217, 119, 6, 0.22) !important; }
+:root[data-theme="dark"] .text-amber-700,
+:root[data-theme="dark"] .text-amber-800,
+:root[data-theme="dark"] .text-amber-900 { color: #fcd34d !important; }
+
+:root[data-theme="dark"] .bg-purple-100 { background-color: rgba(139, 92, 246, 0.22) !important; }
+:root[data-theme="dark"] .text-purple-700,
+:root[data-theme="dark"] .text-purple-800 { color: #cdb4fa !important; }
+
+:root[data-theme="dark"] .bg-gray-100,
+:root[data-theme="dark"] .bg-gray-200 { background-color: rgba(255, 255, 255, 0.08) !important; }
+:root[data-theme="dark"] .border-amber-200 { border-color: rgba(252, 211, 77, 0.28) !important; }
+
+/* Tooltips */
+:root[data-theme="dark"] .tooltip-on-top {
+  background: rgba(22, 30, 28, 0.96) !important;
+  color: var(--text-main) !important;
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Code-style kbd */
+:root[data-theme="dark"] kbd {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  color: var(--text-main) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+/* Tables hover */
+:root[data-theme="dark"] tr:hover {
+  background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* ============================================================ */
+/* Brand backgrounds en dark: usan --brand-bg (oscuro) en vez   */
+/* de --brand (claro) para que text-white se lea bien.          */
+/* ============================================================ */
+:root[data-theme="dark"] .app-button-primary {
+  background: linear-gradient(135deg, var(--brand-bg) 0%, #0d4f44 100%);
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+:root[data-theme="dark"] .app-button-primary:hover {
+  background: linear-gradient(135deg, var(--brand-bg-strong) 0%, var(--brand-bg) 100%);
+}
+
+/* Tailwind arbitrary value: bg-[var(--brand)]. Forzamos el bg
+   oscuro de marca, y el text-white queda legible. */
+:root[data-theme="dark"] .bg-\[var\(--brand\)\] {
+  background-color: var(--brand-bg) !important;
+}
+
+/* Hover variant si se usa en NavLink etc. */
+:root[data-theme="dark"] .hover\:bg-\[var\(--brand\)\]:hover {
+  background-color: var(--brand-bg) !important;
+}
+
+/* Texto de marca en superficies oscuras: usar el claro (--brand) */
+:root[data-theme="dark"] .text-\[var\(--brand\)\] {
+  color: var(--brand) !important;
+}
+:root[data-theme="dark"] .text-\[var\(--brand-strong\)\] {
+  color: var(--brand-strong) !important;
+}
+
+/* App-button-secondary: en dark mode, el texto del botón es el
+   brand claro (--brand), no el oscuro, para verse sobre el panel. */
+:root[data-theme="dark"] .app-button-secondary {
+  background: rgba(38, 50, 47, 0.85);
+  color: var(--brand);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+:root[data-theme="dark"] .app-button-secondary:hover {
+  background: rgba(50, 64, 60, 0.92);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* App-button-ghost en dark */
+:root[data-theme="dark"] .app-button-ghost {
+  color: var(--text-muted);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-theme="dark"] .app-button-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+}
+
+/* brand-soft pill backgrounds en dark */
+:root[data-theme="dark"] .bg-\[var\(--brand-soft\)\] {
+  background-color: rgba(95, 229, 203, 0.16) !important;
+}
+
+/* Borders y rings con var(--brand) en dark mode usan el bg oscuro
+   para consistencia con los rellenos. */
+:root[data-theme="dark"] .border-\[var\(--brand\)\] {
+  border-color: var(--brand-bg) !important;
+}
+:root[data-theme="dark"] .ring-\[var\(--brand\)\] {
+  --tw-ring-color: var(--brand-bg) !important;
+}
+
+/* Caso especial: rings selección (selected ring) en cards de
+   selección de carpeta a mover, etc. Asegura visibilidad. */
+:root[data-theme="dark"] .ring-2.ring-\[var\(--brand\)\] {
+  box-shadow: 0 0 0 2px var(--brand) !important;
 }

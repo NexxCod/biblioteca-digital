@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import toast from "react-hot-toast";
 import { format } from "date-fns";
 import RichTextEditor from "../RichTextEditor";
 import communicationService from "../../services/communicationService";
@@ -566,7 +567,7 @@ function CommunicationsPanel() {
                                 await communicationService.cancelScheduled(item._id);
                                 loadHistory();
                               } catch (err) {
-                                alert(err?.response?.data?.message || "Error.");
+                                toast.error(err?.response?.data?.message || "Error.");
                               }
                             }}
                             className="text-xs text-red-600 hover:underline"

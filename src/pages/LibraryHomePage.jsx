@@ -398,9 +398,18 @@ function LibraryHomePage() {
                   type="text"
                   value={searchTerm}
                   onChange={(event) => handleFilterChange("searchTerm", event.target.value)}
-                  placeholder={currentFolder ? "Buscar en esta carpeta" : "Buscar en toda la biblioteca"}
+                  placeholder={
+                    currentFolder
+                      ? "Filtrar en esta carpeta..."
+                      : "Filtrar en toda la biblioteca..."
+                  }
                   className="app-input app-input-with-icon"
                 />
+                {!searchTerm && (
+                  <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-[10px] uppercase tracking-wide text-[var(--text-soft)] sm:block">
+                    ⌘K · buscar global
+                  </span>
+                )}
               </label>
               <button
                 type="button"
