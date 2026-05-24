@@ -18,6 +18,7 @@ import MoveItemsModal from "../components/Modals/MoveItemsModal";
 import FilePreviewModal from "../components/Modals/FilePreviewModal";
 import CommentsModal from "../components/Modals/CommentsModal";
 import FileVersionsModal from "../components/Modals/FileVersionsModal";
+import SubscribeFolderModal from "../components/Modals/SubscribeFolderModal";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import Breadcrumbs from "../components/Breadcrumbs";
 import LibraryFileList from "../components/LibraryFileList";
@@ -100,7 +101,9 @@ function LibraryHomePage() {
   const [previewFile, setPreviewFile] = useState(null);
   const [commentsFile, setCommentsFile] = useState(null);
   const [versionsFile, setVersionsFile] = useState(null);
-  const [subscribedIds, setSubscribedIds] = useState(() => new Set());
+  // Map<folderId, { includeSubfolders }>
+  const [subscriptions, setSubscriptions] = useState(() => new Map());
+  const [subscribeTarget, setSubscribeTarget] = useState(null);
   const [viewMode, setViewMode] = usePersistedState("library:viewMode", "grid");
   const { favoriteIds, toggle: toggleFavorite } = useFavorites(Boolean(user));
 
@@ -234,9 +237,13 @@ function LibraryHomePage() {
       .listMine()
       .then((subs) => {
         if (cancelled) return;
-        setSubscribedIds(
-          new Set((subs || []).map((s) => String(s.folder?._id || s.folder)))
-        );
+        const map = new Map();
+        for (const s of subs || []) {
+          const id = String(s.folder?._id || s.folder);
+          if (!id) continue;
+          map.set(id, { includeSubfolders: Boolean(s.includeSubfolders) });
+        }
+        setSubscriptions(map);
       })
       .catch(() => {});
     return () => {
@@ -244,35 +251,28 @@ function LibraryHomePage() {
     };
   }, [user]);
 
-  const handleSubscribeClick = useCallback(
-    async (folder) => {
-      const id = folder._id;
-      const isSubscribed = subscribedIds.has(id);
-      try {
-        if (isSubscribed) {
-          await subscriptionService.unsubscribe(id);
-          setSubscribedIds((prev) => {
-            const next = new Set(prev);
-            next.delete(id);
-            return next;
-          });
-        } else {
-          const ask = window.confirm(
-            `¿Recibir notificaciones también de las subcarpetas de "${folder.name}"?\n\nAceptar = sí · Cancelar = solo esta carpeta`
-          );
-          await subscriptionService.subscribe(id, ask);
-          setSubscribedIds((prev) => {
-            const next = new Set(prev);
-            next.add(id);
-            return next;
-          });
-        }
-      } catch (err) {
-        alert(err?.response?.data?.message || "Error con la suscripción.");
-      }
-    },
-    [subscribedIds]
-  );
+  // Sólo abre el modal: la mutación real ocurre en sus callbacks.
+  const handleSubscribeClick = useCallback((folder) => {
+    setSubscribeTarget(folder);
+  }, []);
+
+  const performSubscribe = useCallback(async (folderId, includeSubfolders) => {
+    await subscriptionService.subscribe(folderId, includeSubfolders);
+    setSubscriptions((prev) => {
+      const next = new Map(prev);
+      next.set(String(folderId), { includeSubfolders });
+      return next;
+    });
+  }, []);
+
+  const performUnsubscribe = useCallback(async (folderId) => {
+    await subscriptionService.unsubscribe(folderId);
+    setSubscriptions((prev) => {
+      const next = new Map(prev);
+      next.delete(String(folderId));
+      return next;
+    });
+  }, []);
 
   useEffect(() => {
     if (user?.role !== "admin") return;
@@ -502,7 +502,7 @@ function LibraryHomePage() {
             onEditClick={openEditModal}
             onMoveClick={openMoveModalForFolder}
             onSubscribeClick={handleSubscribeClick}
-            subscribedIds={subscribedIds}
+            subscribedIds={new Set(subscriptions.keys())}
             user={user}
             selectable={selectionMode}
             selectedIds={selectedFolderIds}
@@ -715,6 +715,18 @@ function LibraryHomePage() {
           onReplaced={() => {
             refreshData();
           }}
+        />
+      )}
+
+      {subscribeTarget && (
+        <SubscribeFolderModal
+          folder={subscribeTarget}
+          currentSubscription={
+            subscriptions.get(String(subscribeTarget._id)) || null
+          }
+          onSubscribe={performSubscribe}
+          onUnsubscribe={performUnsubscribe}
+          onClose={() => setSubscribeTarget(null)}
         />
       )}
     </div>
