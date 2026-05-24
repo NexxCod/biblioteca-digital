@@ -6,6 +6,9 @@ import tagService from "../services/tagService";
 import useFolderData from "../hooks/useFolderData";
 import useDebouncedValue from "../hooks/useDebouncedValue";
 import LibraryHeader from "../components/LibraryHeader";
+import MobileTopBar from "../components/Mobile/MobileTopBar";
+import MobileDrawer from "../components/Mobile/MobileDrawer";
+import MobileFAB from "../components/Mobile/MobileFAB";
 import LibraryFolderGrid from "../components/LibraryFolderGrid";
 import LibraryFileGrid from "../components/LibraryFileGrid";
 import LibraryFilterPanel from "../components/LibraryFilterPanel";
@@ -98,6 +101,7 @@ function LibraryHomePage() {
   const [selectedFolderIds, setSelectedFolderIds] = useState(() => new Set());
   const [moveModalItems, setMoveModalItems] = useState(null);
   const [pendingCount, setPendingCount] = useState(0);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
   const [commentsFile, setCommentsFile] = useState(null);
   const [versionsFile, setVersionsFile] = useState(null);
@@ -362,9 +366,37 @@ function LibraryHomePage() {
     sortOrder,
   });
 
+  const openSearchPalette = () => {
+    if (typeof window !== "undefined" && typeof window.__openSearch === "function") {
+      window.__openSearch();
+    }
+  };
+
   return (
-    <div className="page-shell">
-      <div className="space-y-6">
+    <div className="page-shell pb-24 md:pb-12">
+      <MobileTopBar
+        user={user}
+        currentFolderName={currentFolder ? mainTitle : ""}
+        canGoBack={canGoBack}
+        onBack={handleBackClick}
+        onOpenDrawer={() => setMobileDrawerOpen(true)}
+        onOpenSearch={openSearchPalette}
+      />
+      <MobileDrawer
+        open={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        user={user}
+        onLogout={logout}
+      />
+      <MobileFAB
+        canCreateFolders={user?.role !== "usuario"}
+        inFolder={Boolean(currentFolder)}
+        onCreateFolder={() => setIsCreateFolderModalOpen(true)}
+        onUpload={() => setIsUploadModalOpen(true)}
+        onAddLink={() => setIsAddLinkModalOpen(true)}
+      />
+
+      <div className="space-y-4 md:space-y-6">
         <LibraryHeader
           canGoBack={canGoBack}
           handleBackClick={handleBackClick}
@@ -381,9 +413,9 @@ function LibraryHomePage() {
 
         {folderIdFromUrl && <Breadcrumbs folderId={folderIdFromUrl} />}
 
-        <section className="glass-panel rounded-[26px] px-4 py-4 sm:px-5">
+        <section className="glass-panel rounded-[20px] px-3 py-3 sm:rounded-[26px] sm:px-4 sm:py-4">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-2">
+            <div className="hidden flex-wrap gap-2 sm:flex">
               <StatPill label="carpetas" value={subfolders.length} />
               <StatPill label="recursos" value={pagination.totalItems || files.length} />
               <StatPill label={activeFilterCount === 1 ? "filtro" : "filtros"} value={activeFilterCount} />

@@ -102,7 +102,7 @@ function LibraryHeader({
     : "Usuario no disponible";
 
   return (
-    <header className="glass-panel sticky top-3 z-30 overflow-hidden rounded-[26px] border border-white/60 px-4 py-4 sm:px-5">
+    <header className="glass-panel sticky top-3 z-30 hidden overflow-hidden rounded-[26px] border border-white/60 px-4 py-4 sm:px-5 md:block">
       <div className="flex flex-col gap-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 space-y-2">

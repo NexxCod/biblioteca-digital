@@ -5,14 +5,17 @@ import LibraryFileGrid from "../components/LibraryFileGrid";
 import LibraryFileList from "../components/LibraryFileList";
 import FilePreviewModal from "../components/Modals/FilePreviewModal";
 import CommentsModal from "../components/Modals/CommentsModal";
-import fileService from "../services/fileService";
+import MobileTopBar from "../components/Mobile/MobileTopBar";
+import MobileDrawer from "../components/Mobile/MobileDrawer";
 import favoritesService from "../services/favoritesService";
+import fileService from "../services/fileService";
 import useFavorites from "../hooks/useFavorites";
 import usePersistedState from "../hooks/usePersistedState";
 
 function RecentFilesPage() {
   const navigate = useNavigate();
-  const { user } = useAuth();
+  const { user, logout } = useAuth();
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [files, setFiles] = useState([]);
   const [favoritesView, setFavoritesView] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -49,10 +52,31 @@ function RecentFilesPage() {
     );
   }
 
+  const openSearchPalette = () => {
+    if (typeof window !== "undefined" && typeof window.__openSearch === "function") {
+      window.__openSearch();
+    }
+  };
+
   return (
-    <div className="page-shell">
+    <div className="page-shell pb-16 md:pb-12">
+      <MobileTopBar
+        user={user}
+        currentFolderName="Recientes"
+        canGoBack
+        onBack={() => navigate("/")}
+        onOpenDrawer={() => setMobileDrawerOpen(true)}
+        onOpenSearch={openSearchPalette}
+      />
+      <MobileDrawer
+        open={mobileDrawerOpen}
+        onClose={() => setMobileDrawerOpen(false)}
+        user={user}
+        onLogout={logout}
+      />
+
       <div className="space-y-5">
-        <section className="glass-panel rounded-[26px] px-4 py-4 sm:px-5">
+        <section className="glass-panel hidden rounded-[26px] px-4 py-4 sm:px-5 md:block">
           <div className="flex items-center justify-between">
             <div>
               <button
@@ -97,6 +121,39 @@ function RecentFilesPage() {
             </div>
           </div>
         </section>
+
+        {/* Toggle visible en mobile (en desktop ya va dentro del glass-panel) */}
+        <div className="flex items-center justify-between md:hidden">
+          <p className="text-xs text-[var(--text-muted)]">
+            {favoritesView
+              ? "Archivos marcados con estrella."
+              : "Últimos archivos que abriste."}
+          </p>
+          <div className="inline-flex overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-xs">
+            <button
+              type="button"
+              onClick={() => setFavoritesView(false)}
+              className={`px-3 py-1.5 font-semibold ${
+                !favoritesView
+                  ? "bg-[var(--brand)] text-white"
+                  : "text-[var(--text-muted)]"
+              }`}
+            >
+              Recientes
+            </button>
+            <button
+              type="button"
+              onClick={() => setFavoritesView(true)}
+              className={`px-3 py-1.5 font-semibold ${
+                favoritesView
+                  ? "bg-[var(--brand)] text-white"
+                  : "text-[var(--text-muted)]"
+              }`}
+            >
+              Favoritos
+            </button>
+          </div>
+        </div>
 
         {error && <p className="status-error">{error}</p>}
 
