@@ -151,14 +151,14 @@ textarea:focus-visible {
 }
 
 .app-button-primary {
-  background: linear-gradient(135deg, var(--brand) 0%, #236158 100%);
+  background: linear-gradient(135deg, var(--brand-bg) 0%, #236158 100%);
   color: white;
   box-shadow: 0 12px 28px rgba(21, 74, 67, 0.2);
 }
 
 .app-button-primary:hover {
   transform: translateY(-1px);
-  background: linear-gradient(135deg, var(--brand-strong) 0%, var(--brand) 100%);
+  background: linear-gradient(135deg, var(--brand-bg-strong) 0%, var(--brand-bg) 100%);
 }
 
 .app-button-secondary {
@@ -412,14 +412,24 @@ textarea:focus-visible {
   --text-main: #f1f5f3;     /* ~16:1 vs panel */
   --text-muted: #c2cfca;    /* ~9:1 vs panel  */
   --text-soft: #94a6a0;     /* ~5:1 vs panel  */
+  /* `--brand` se usa para texto/iconos sobre fondos oscuros (claro). */
   --brand: #5fe5cb;
   --brand-strong: #88f0d8;
   --brand-soft: rgba(95, 229, 203, 0.18);
+  /* `--brand-bg` para fondos sólidos con texto blanco encima (oscuro). */
+  --brand-bg: #167a68;
+  --brand-bg-strong: #1c9a83;
   --warm: #f29869;
   --warm-soft: rgba(242, 152, 105, 0.22);
   --shadow-soft: 0 18px 60px rgba(0, 0, 0, 0.55);
   --shadow-card: 0 12px 40px rgba(0, 0, 0, 0.45);
   --surface-1: rgba(40, 52, 49, 0.9);
+}
+
+/* Default en light: el fondo de botones de marca usa --brand directo. */
+:root {
+  --brand-bg: var(--brand);
+  --brand-bg-strong: var(--brand-strong);
 }
 
 :root[data-theme="dark"] body {
@@ -576,4 +586,78 @@ textarea:focus-visible {
 /* Tables hover */
 :root[data-theme="dark"] tr:hover {
   background-color: rgba(255, 255, 255, 0.04);
+}
+
+/* ============================================================ */
+/* Brand backgrounds en dark: usan --brand-bg (oscuro) en vez   */
+/* de --brand (claro) para que text-white se lea bien.          */
+/* ============================================================ */
+:root[data-theme="dark"] .app-button-primary {
+  background: linear-gradient(135deg, var(--brand-bg) 0%, #0d4f44 100%);
+  color: #fff;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
+}
+:root[data-theme="dark"] .app-button-primary:hover {
+  background: linear-gradient(135deg, var(--brand-bg-strong) 0%, var(--brand-bg) 100%);
+}
+
+/* Tailwind arbitrary value: bg-[var(--brand)]. Forzamos el bg
+   oscuro de marca, y el text-white queda legible. */
+:root[data-theme="dark"] .bg-\[var\(--brand\)\] {
+  background-color: var(--brand-bg) !important;
+}
+
+/* Hover variant si se usa en NavLink etc. */
+:root[data-theme="dark"] .hover\:bg-\[var\(--brand\)\]:hover {
+  background-color: var(--brand-bg) !important;
+}
+
+/* Texto de marca en superficies oscuras: usar el claro (--brand) */
+:root[data-theme="dark"] .text-\[var\(--brand\)\] {
+  color: var(--brand) !important;
+}
+:root[data-theme="dark"] .text-\[var\(--brand-strong\)\] {
+  color: var(--brand-strong) !important;
+}
+
+/* App-button-secondary: en dark mode, el texto del botón es el
+   brand claro (--brand), no el oscuro, para verse sobre el panel. */
+:root[data-theme="dark"] .app-button-secondary {
+  background: rgba(38, 50, 47, 0.85);
+  color: var(--brand);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+:root[data-theme="dark"] .app-button-secondary:hover {
+  background: rgba(50, 64, 60, 0.92);
+  border-color: rgba(255, 255, 255, 0.18);
+}
+
+/* App-button-ghost en dark */
+:root[data-theme="dark"] .app-button-ghost {
+  color: var(--text-muted);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+:root[data-theme="dark"] .app-button-ghost:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-main);
+}
+
+/* brand-soft pill backgrounds en dark */
+:root[data-theme="dark"] .bg-\[var\(--brand-soft\)\] {
+  background-color: rgba(95, 229, 203, 0.16) !important;
+}
+
+/* Borders y rings con var(--brand) en dark mode usan el bg oscuro
+   para consistencia con los rellenos. */
+:root[data-theme="dark"] .border-\[var\(--brand\)\] {
+  border-color: var(--brand-bg) !important;
+}
+:root[data-theme="dark"] .ring-\[var\(--brand\)\] {
+  --tw-ring-color: var(--brand-bg) !important;
+}
+
+/* Caso especial: rings selección (selected ring) en cards de
+   selección de carpeta a mover, etc. Asegura visibilidad. */
+:root[data-theme="dark"] .ring-2.ring-\[var\(--brand\)\] {
+  box-shadow: 0 0 0 2px var(--brand) !important;
 }
