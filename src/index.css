@@ -332,7 +332,7 @@ textarea:focus-visible {
 
 @media (max-width: 768px) {
   .page-shell {
-    padding: 18px 14px 42px;
+    padding: 12px 12px 32px;
   }
 }
 
