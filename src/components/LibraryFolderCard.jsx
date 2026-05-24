@@ -33,6 +33,8 @@ function LibraryFolderCard({
   onDeleteClick,
   onEditClick,
   onMoveClick,
+  onSubscribeClick,
+  isSubscribed = false,
   user,
   selectable = false,
   isSelected = false,
@@ -66,9 +68,25 @@ function LibraryFolderCard({
             <FolderIcon />
           </div>
         </div>
-        {canModify && (
-          <div className="flex items-center gap-2 opacity-100 transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100">
-            {onMoveClick && (
+        <div className="flex items-center gap-2 opacity-100 transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100">
+          {onSubscribeClick && (
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                onSubscribeClick(folder);
+              }}
+              className={`rounded-full bg-white p-2 shadow-sm ${
+                isSubscribed ? "text-amber-500" : "text-[var(--text-muted)]"
+              }`}
+              title={isSubscribed ? "Suscrito" : "Seguir carpeta"}
+            >
+              {isSubscribed ? "🔔" : "🔕"}
+            </button>
+          )}
+          {canModify && (
+            <>
+              {onMoveClick && (
               <button
                 type="button"
                 onClick={(event) => {
@@ -105,8 +123,9 @@ function LibraryFolderCard({
                 <TrashIcon />
               </button>
             )}
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
 
       <h3 className="line-clamp-2 text-[15px] font-semibold text-[var(--text-main)]">

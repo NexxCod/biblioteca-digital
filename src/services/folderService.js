@@ -100,6 +100,12 @@ const listAllFolders = async () => {
     }
 };
 
+const getBreadcrumbs = async (folderId) => {
+    if (!folderId) return [];
+    const r = await api.get(`/folders/${folderId}/path`);
+    return r.data;
+};
+
 const moveFolder = async (folderId, targetParentFolderId) => {
     if (!folderId) throw new Error('Se requiere folderId.');
     try {
@@ -122,6 +128,7 @@ const folderService = {
     deleteFolder,
     updateFolder,
     moveFolder,
+    getBreadcrumbs,
 };
 
 export default folderService;

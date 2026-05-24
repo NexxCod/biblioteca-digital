@@ -12,6 +12,11 @@ function LibraryFileGrid({
   selectable = false,
   selectedIds,
   onToggleSelected,
+  onPreviewClick,
+  onCommentsClick,
+  onVersionsClick,
+  onFavoriteToggle,
+  favoriteIds,
 }) {
   if (isLoading && (!files || files.length === 0)) {
     return (
@@ -50,6 +55,11 @@ function LibraryFileGrid({
           selectable={selectable}
           isSelected={selectedIds?.has?.(file._id) || false}
           onToggleSelected={onToggleSelected}
+          onPreviewClick={onPreviewClick}
+          onCommentsClick={onCommentsClick}
+          onVersionsClick={onVersionsClick}
+          onFavoriteToggle={onFavoriteToggle}
+          isFavorite={favoriteIds?.has?.(file._id) || false}
         />
       ))}
     </div>

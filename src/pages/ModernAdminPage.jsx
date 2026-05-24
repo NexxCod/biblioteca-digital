@@ -11,6 +11,7 @@ import AuditLogView from "../components/Admin/AuditLogView";
 import CommunicationsPanel from "../components/Admin/CommunicationsPanel";
 import DashboardOverview from "../components/Admin/DashboardOverview";
 import FileAccessLogView from "../components/Admin/FileAccessLogView";
+import AnnouncementsManagement from "../components/Admin/AnnouncementsManagement";
 
 const tabs = [
   { to: "/admin/overview", label: "Resumen", description: "Métricas y uso de la biblioteca." },
@@ -18,6 +19,7 @@ const tabs = [
   { to: "/admin/groups", label: "Grupos", description: "Organización y visibilidad." },
   { to: "/admin/tags", label: "Etiquetas", description: "Clasificación y búsqueda." },
   { to: "/admin/pending", label: "Aprobaciones", description: "Archivos pendientes de revisión." },
+  { to: "/admin/announcements", label: "Anuncios", description: "Banner para la página de inicio." },
   { to: "/admin/communications", label: "Comunicaciones", description: "Enviar correos a usuarios." },
   { to: "/admin/access", label: "Accesos", description: "Quién abrió qué archivo." },
   { to: "/admin/audit", label: "Actividad", description: "Registro de eventos del sistema." },
@@ -120,6 +122,7 @@ function ModernAdminPage() {
             <Route path="groups" element={<GroupManagement />} />
             <Route path="tags" element={<TagManagement />} />
             <Route path="pending" element={<PendingApprovalsManagement />} />
+            <Route path="announcements" element={<AnnouncementsManagement />} />
             <Route path="communications" element={<CommunicationsPanel />} />
             <Route path="access" element={<FileAccessLogView />} />
             <Route path="audit" element={<AuditLogView />} />

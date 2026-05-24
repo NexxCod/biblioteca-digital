@@ -20,6 +20,7 @@ const ROLE_OPTIONS = [
 
 function CommunicationsPanel() {
   const [subject, setSubject] = useState("");
+  const [scheduledFor, setScheduledFor] = useState("");
   const [bodyHtml, setBodyHtml] = useState("");
   const [audience, setAudience] = useState("all");
   const [selectedRoles, setSelectedRoles] = useState([]);
@@ -127,9 +128,17 @@ function CommunicationsPanel() {
         groupIds: selectedGroupIds,
         userIds: selectedUserIds,
         sendTestToSelf,
+        scheduledFor: scheduledFor || null,
       });
       if (sendTestToSelf) {
         setSuccess("Correo de prueba enviado a tu cuenta.");
+      } else if (result.status === "scheduled") {
+        setSuccess(`Programado para ${new Date(result.scheduledFor).toLocaleString()}.`);
+        setSubject("");
+        setBodyHtml("");
+        setScheduledFor("");
+        setRecipientPreview(null);
+        loadHistory();
       } else {
         setSuccess(
           `Enviado a ${result.recipientCount} destinatarios${
@@ -138,6 +147,7 @@ function CommunicationsPanel() {
         );
         setSubject("");
         setBodyHtml("");
+        setScheduledFor("");
         setRecipientPreview(null);
         loadHistory();
       }
@@ -360,6 +370,27 @@ function CommunicationsPanel() {
           </div>
         )}
 
+        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line-soft)] pt-3">
+          <label className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+            Programar para:
+            <input
+              type="datetime-local"
+              value={scheduledFor}
+              onChange={(e) => setScheduledFor(e.target.value)}
+              className="app-input !min-h-[36px] !py-1 text-sm"
+            />
+            {scheduledFor && (
+              <button
+                type="button"
+                onClick={() => setScheduledFor("")}
+                className="text-xs text-[var(--text-muted)] hover:underline"
+              >
+                Limpiar
+              </button>
+            )}
+          </label>
+        </div>
+
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line-soft)] pt-3">
           <div className="text-sm">
             <button
@@ -394,7 +425,11 @@ function CommunicationsPanel() {
               disabled={isSending}
               className="app-button-primary"
             >
-              {isSending ? "Enviando..." : "Enviar"}
+              {isSending
+                ? "Enviando..."
+                : scheduledFor
+                ? "Programar envío"
+                : "Enviar"}
             </button>
           </div>
         </div>
@@ -478,39 +513,79 @@ function CommunicationsPanel() {
                   </td>
                 </tr>
               )}
-              {history.map((item) => (
-                <tr key={item._id} className="border-t border-[var(--line-soft)]">
-                  <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
-                    {format(new Date(item.sentAt), "dd/MM/yyyy HH:mm")}
-                  </td>
-                  <td className="px-2 py-2 font-medium text-[var(--text-main)]">
-                    {item.subject}
-                  </td>
-                  <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
-                    {describeAudience(item)}
-                  </td>
-                  <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
-                    {item.recipientCount}
-                    {item.errorCount > 0 && (
-                      <span className="ml-1 text-red-600">
-                        ({item.errorCount} err)
-                      </span>
-                    )}
-                  </td>
-                  <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
-                    {item.sender?.username || item.senderName}
-                  </td>
-                  <td className="px-2 py-2 text-right">
-                    <button
-                      type="button"
-                      onClick={() => setViewItem(item)}
-                      className="text-xs text-[var(--brand)] hover:underline"
-                    >
-                      Ver
-                    </button>
-                  </td>
-                </tr>
-              ))}
+              {history.map((item) => {
+                const isScheduled = item.status === "scheduled";
+                const dateToShow = isScheduled ? item.scheduledFor : item.sentAt;
+                return (
+                  <tr key={item._id} className="border-t border-[var(--line-soft)]">
+                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                      {dateToShow
+                        ? format(new Date(dateToShow), "dd/MM/yyyy HH:mm")
+                        : "—"}
+                      {isScheduled && (
+                        <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">
+                          PROGRAMADO
+                        </span>
+                      )}
+                      {item.status === "failed" && (
+                        <span className="ml-1 rounded-full bg-red-100 px-1.5 py-0.5 text-[9px] font-semibold text-red-800">
+                          ERROR
+                        </span>
+                      )}
+                      {item.status === "cancelled" && (
+                        <span className="ml-1 rounded-full bg-gray-200 px-1.5 py-0.5 text-[9px] font-semibold text-gray-700">
+                          CANCELADO
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-2 py-2 font-medium text-[var(--text-main)]">
+                      {item.subject}
+                    </td>
+                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                      {describeAudience(item)}
+                    </td>
+                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                      {isScheduled ? "—" : item.recipientCount}
+                      {item.errorCount > 0 && (
+                        <span className="ml-1 text-red-600">
+                          ({item.errorCount} err)
+                        </span>
+                      )}
+                    </td>
+                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                      {item.sender?.username || item.senderName}
+                    </td>
+                    <td className="px-2 py-2 text-right">
+                      <div className="flex justify-end gap-2">
+                        {isScheduled && (
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              if (!window.confirm("¿Cancelar envío programado?")) return;
+                              try {
+                                await communicationService.cancelScheduled(item._id);
+                                loadHistory();
+                              } catch (err) {
+                                alert(err?.response?.data?.message || "Error.");
+                              }
+                            }}
+                            className="text-xs text-red-600 hover:underline"
+                          >
+                            Cancelar
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => setViewItem(item)}
+                          className="text-xs text-[var(--brand)] hover:underline"
+                        >
+                          Ver
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
@@ -528,7 +603,12 @@ function CommunicationsPanel() {
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <p className="text-xs uppercase tracking-wide text-[var(--text-soft)]">
-                  {format(new Date(viewItem.sentAt), "dd/MM/yyyy HH:mm")} ·{" "}
+                  {viewItem.sentAt
+                    ? format(new Date(viewItem.sentAt), "dd/MM/yyyy HH:mm")
+                    : viewItem.scheduledFor
+                    ? `Programado: ${format(new Date(viewItem.scheduledFor), "dd/MM/yyyy HH:mm")}`
+                    : "—"}{" "}
+                  ·{" "}
                   {viewItem.sender?.username || viewItem.senderName}
                 </p>
                 <h3 className="mt-1 text-lg font-semibold text-[var(--text-main)]">

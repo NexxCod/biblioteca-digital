@@ -15,7 +15,16 @@ import AddLinkModal from "../components/Modals/AddLinkModal";
 import ConfirmDeleteModal from "../components/Modals/ConfirmDeleteModal";
 import EditItemModal from "../components/Modals/EditItemModal";
 import MoveItemsModal from "../components/Modals/MoveItemsModal";
+import FilePreviewModal from "../components/Modals/FilePreviewModal";
+import CommentsModal from "../components/Modals/CommentsModal";
+import FileVersionsModal from "../components/Modals/FileVersionsModal";
+import AnnouncementBanner from "../components/AnnouncementBanner";
+import Breadcrumbs from "../components/Breadcrumbs";
+import LibraryFileList from "../components/LibraryFileList";
 import fileService from "../services/fileService";
+import subscriptionService from "../services/subscriptionService";
+import useFavorites from "../hooks/useFavorites";
+import usePersistedState from "../hooks/usePersistedState";
 
 const SearchIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -88,6 +97,12 @@ function LibraryHomePage() {
   const [selectedFolderIds, setSelectedFolderIds] = useState(() => new Set());
   const [moveModalItems, setMoveModalItems] = useState(null);
   const [pendingCount, setPendingCount] = useState(0);
+  const [previewFile, setPreviewFile] = useState(null);
+  const [commentsFile, setCommentsFile] = useState(null);
+  const [versionsFile, setVersionsFile] = useState(null);
+  const [subscribedIds, setSubscribedIds] = useState(() => new Set());
+  const [viewMode, setViewMode] = usePersistedState("library:viewMode", "grid");
+  const { favoriteIds, toggle: toggleFavorite } = useFavorites(Boolean(user));
 
   useEffect(() => {
     const fetchRelevantGroups = async () => {
@@ -211,6 +226,54 @@ function LibraryHomePage() {
     setMoveModalItems(items);
   }, [selectedFileIds, selectedFolderIds, files, subfolders]);
 
+  // Cargar suscripciones de carpeta para mostrar estado en cards
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    subscriptionService
+      .listMine()
+      .then((subs) => {
+        if (cancelled) return;
+        setSubscribedIds(
+          new Set((subs || []).map((s) => String(s.folder?._id || s.folder)))
+        );
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
+
+  const handleSubscribeClick = useCallback(
+    async (folder) => {
+      const id = folder._id;
+      const isSubscribed = subscribedIds.has(id);
+      try {
+        if (isSubscribed) {
+          await subscriptionService.unsubscribe(id);
+          setSubscribedIds((prev) => {
+            const next = new Set(prev);
+            next.delete(id);
+            return next;
+          });
+        } else {
+          const ask = window.confirm(
+            `¿Recibir notificaciones también de las subcarpetas de "${folder.name}"?\n\nAceptar = sí · Cancelar = solo esta carpeta`
+          );
+          await subscriptionService.subscribe(id, ask);
+          setSubscribedIds((prev) => {
+            const next = new Set(prev);
+            next.add(id);
+            return next;
+          });
+        }
+      } catch (err) {
+        alert(err?.response?.data?.message || "Error con la suscripción.");
+      }
+    },
+    [subscribedIds]
+  );
+
   useEffect(() => {
     if (user?.role !== "admin") return;
     let cancelled = false;
@@ -313,6 +376,10 @@ function LibraryHomePage() {
           openAddLinkModal={() => setIsAddLinkModalOpen(true)}
           logout={logout}
         />
+
+        <AnnouncementBanner />
+
+        {folderIdFromUrl && <Breadcrumbs folderId={folderIdFromUrl} />}
 
         <section className="glass-panel rounded-[26px] px-4 py-4 sm:px-5">
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -434,6 +501,8 @@ function LibraryHomePage() {
             onDeleteClick={openConfirmModal}
             onEditClick={openEditModal}
             onMoveClick={openMoveModalForFolder}
+            onSubscribeClick={handleSubscribeClick}
+            subscribedIds={subscribedIds}
             user={user}
             selectable={selectionMode}
             selectedIds={selectedFolderIds}
@@ -457,27 +526,75 @@ function LibraryHomePage() {
                   {isGlobalFilesView ? "Resultados en toda la biblioteca" : "Archivos y enlaces"}
                 </h3>
               </div>
-              <div className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--text-muted)] shadow-sm">
-                Página {pagination.page} de {pagination.totalPages || 1}
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="inline-flex overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-xs">
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("grid")}
+                    className={`px-3 py-1.5 font-semibold ${
+                      viewMode === "grid"
+                        ? "bg-[var(--brand)] text-white"
+                        : "text-[var(--text-muted)]"
+                    }`}
+                  >
+                    Grilla
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setViewMode("list")}
+                    className={`px-3 py-1.5 font-semibold ${
+                      viewMode === "list"
+                        ? "bg-[var(--brand)] text-white"
+                        : "text-[var(--text-muted)]"
+                    }`}
+                  >
+                    Lista
+                  </button>
+                </div>
+                <div className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--text-muted)] shadow-sm">
+                  Página {pagination.page} de {pagination.totalPages || 1}
+                </div>
               </div>
             </div>
 
-            <LibraryFileGrid
-              files={files}
-              isLoading={isLoadingContent && !files.length}
-              showEmptyMessage={shouldShowFileGridEmptyMessage}
-              emptyMessage={
-                isGlobalFilesView
-                  ? "No hay documentos que coincidan en toda la biblioteca."
-                  : "Esta carpeta aún no tiene archivos o enlaces."
-              }
-              onDeleteClick={openConfirmModal}
-              onEditClick={openEditModal}
-              user={user}
-              selectable={selectionMode}
-              selectedIds={selectedFileIds}
-              onToggleSelected={toggleFileSelected}
-            />
+            {viewMode === "list" ? (
+              <LibraryFileList
+                files={files}
+                isLoading={isLoadingContent && !files.length}
+                showEmptyMessage={shouldShowFileGridEmptyMessage}
+                emptyMessage={
+                  isGlobalFilesView
+                    ? "No hay documentos que coincidan en toda la biblioteca."
+                    : "Esta carpeta aún no tiene archivos o enlaces."
+                }
+                onPreviewClick={setPreviewFile}
+                onCommentsClick={setCommentsFile}
+                onFavoriteToggle={toggleFavorite}
+                favoriteIds={favoriteIds}
+              />
+            ) : (
+              <LibraryFileGrid
+                files={files}
+                isLoading={isLoadingContent && !files.length}
+                showEmptyMessage={shouldShowFileGridEmptyMessage}
+                emptyMessage={
+                  isGlobalFilesView
+                    ? "No hay documentos que coincidan en toda la biblioteca."
+                    : "Esta carpeta aún no tiene archivos o enlaces."
+                }
+                onDeleteClick={openConfirmModal}
+                onEditClick={openEditModal}
+                user={user}
+                selectable={selectionMode}
+                selectedIds={selectedFileIds}
+                onToggleSelected={toggleFileSelected}
+                onPreviewClick={setPreviewFile}
+                onCommentsClick={setCommentsFile}
+                onVersionsClick={setVersionsFile}
+                onFavoriteToggle={toggleFavorite}
+                favoriteIds={favoriteIds}
+              />
+            )}
 
             {showPagination && (
               <div className="mt-6 flex flex-col gap-3 border-t border-[var(--line-soft)] pt-4 sm:flex-row sm:items-center sm:justify-between">
@@ -572,6 +689,30 @@ function LibraryHomePage() {
           onMoved={() => {
             setMoveModalItems(null);
             exitSelectionMode();
+            refreshData();
+          }}
+        />
+      )}
+
+      {previewFile && (
+        <FilePreviewModal
+          file={previewFile}
+          onClose={() => setPreviewFile(null)}
+        />
+      )}
+
+      {commentsFile && (
+        <CommentsModal
+          file={commentsFile}
+          onClose={() => setCommentsFile(null)}
+        />
+      )}
+
+      {versionsFile && (
+        <FileVersionsModal
+          file={versionsFile}
+          onClose={() => setVersionsFile(null)}
+          onReplaced={() => {
             refreshData();
           }}
         />

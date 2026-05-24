@@ -94,6 +94,11 @@ function LibraryFileCard({
   selectable = false,
   isSelected = false,
   onToggleSelected,
+  onPreviewClick,
+  onCommentsClick,
+  onVersionsClick,
+  onFavoriteToggle,
+  isFavorite = false,
 }) {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
@@ -154,7 +159,11 @@ function LibraryFileCard({
   const handlePreviewClick = (event) => {
     event.preventDefault();
     event.stopPropagation();
-    setShowPreview(true);
+    if (onPreviewClick) {
+      onPreviewClick(file);
+    } else {
+      setShowPreview(true);
+    }
   };
 
   return (
@@ -193,6 +202,45 @@ function LibraryFileCard({
           >
             i
           </button>
+          {onFavoriteToggle && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onFavoriteToggle(file._id);
+              }}
+              className="rounded-full bg-white p-2 text-amber-500 shadow-sm"
+              title={isFavorite ? "Quitar de favoritos" : "Marcar como favorito"}
+            >
+              {isFavorite ? "⭐" : "☆"}
+            </button>
+          )}
+          {onCommentsClick && !isLink && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onCommentsClick(file);
+              }}
+              className="rounded-full bg-white p-2 text-[var(--text-muted)] shadow-sm"
+              title="Comentarios"
+            >
+              💬
+            </button>
+          )}
+          {canModify && onVersionsClick && !isLink && (
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onVersionsClick(file);
+              }}
+              className="rounded-full bg-white p-2 text-[var(--text-muted)] shadow-sm opacity-100 transition-opacity duration-200 md:opacity-0 md:group-hover:opacity-100"
+              title="Versiones"
+            >
+              v
+            </button>
+          )}
           {canModify && onEditClick && (
             <button
               type="button"
