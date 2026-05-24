@@ -1,6 +1,7 @@
 import React from "react";
 import { Tooltip } from "react-tooltip";
 import { useNavigate } from "react-router-dom";
+import NotificationsBell from "./NotificationsBell";
 
 const FolderPlusIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -113,6 +114,15 @@ function LibraryHeader({
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
             <button
               type="button"
+              onClick={() => navigate("/recent")}
+              className="app-button-ghost !min-h-[40px] !px-3 !py-2 text-sm"
+              title="Recientes y favoritos"
+            >
+              ⭐ Recientes
+            </button>
+            <NotificationsBell />
+            <button
+              type="button"
               onClick={() => navigate("/profile")}
               className="flex items-center gap-2 rounded-full border border-white/60 bg-white/70 px-3 py-2 shadow-sm"
               data-tooltip-id={userTooltipId}
@@ -156,27 +166,29 @@ function LibraryHeader({
               Nueva carpeta
             </button>
           )}
-          <button
-            type="button"
-            onClick={openUploadModal}
-            disabled={!currentFolder}
-            className={`app-button-secondary !min-h-[42px] !px-4 !py-2.5 ${!currentFolder ? "cursor-not-allowed opacity-50" : ""}`}
-          >
-            <UploadIcon />
-            Subir archivo
-          </button>
-          <button
-            type="button"
-            onClick={openAddLinkModal}
-            disabled={!currentFolder}
-            className={`app-button-secondary !min-h-[42px] !px-4 !py-2.5 ${!currentFolder ? "cursor-not-allowed opacity-50" : ""}`}
-          >
-            <LinkIcon />
-            Añadir enlace
-          </button>
+          {currentFolder && (
+            <>
+              <button
+                type="button"
+                onClick={openUploadModal}
+                className="app-button-secondary !min-h-[42px] !px-4 !py-2.5"
+              >
+                <UploadIcon />
+                Subir archivo
+              </button>
+              <button
+                type="button"
+                onClick={openAddLinkModal}
+                className="app-button-secondary !min-h-[42px] !px-4 !py-2.5"
+              >
+                <LinkIcon />
+                Añadir enlace
+              </button>
+            </>
+          )}
           {!currentFolder && (
             <div className="rounded-full bg-[var(--warm-soft)] px-4 py-2 text-sm font-medium text-[#8b4f2e]">
-              Selecciona una carpeta para cargar.
+              Entra a una carpeta para subir archivos o enlaces.
             </div>
           )}
         </div>

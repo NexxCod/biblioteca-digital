@@ -10,6 +10,12 @@ import UserForm from './UserForm';
 
 function UserManagement() {
     const [users, setUsers] = useState([]);
+    const [selectedUserIds, setSelectedUserIds] = useState(() => new Set());
+    const [bulkAction, setBulkAction] = useState("");
+    const [bulkValue, setBulkValue] = useState("");
+    const [isBulking, setIsBulking] = useState(false);
+    const [bulkError, setBulkError] = useState("");
+    const [bulkSuccess, setBulkSuccess] = useState("");
     const [allGroups, setAllGroups] = useState([]); // Para mostrar grupos disponibles en el formulario
     const [isLoading, setIsLoading] = useState(true);
     const [error, setError] = useState(null);
@@ -153,12 +159,120 @@ function UserManagement() {
     }
 
     // Renderizar la tabla de usuarios
+    const toggleUserSelected = (id) => {
+        setSelectedUserIds((prev) => {
+            const next = new Set(prev);
+            if (next.has(id)) next.delete(id);
+            else next.add(id);
+            return next;
+        });
+    };
+
+    const toggleSelectAll = () => {
+        if (selectedUserIds.size === users.length) {
+            setSelectedUserIds(new Set());
+        } else {
+            setSelectedUserIds(new Set(users.map((u) => u._id)));
+        }
+    };
+
+    const runBulk = async () => {
+        setBulkError("");
+        setBulkSuccess("");
+        if (!bulkAction) {
+            setBulkError("Selecciona una acción.");
+            return;
+        }
+        if (selectedUserIds.size === 0) {
+            setBulkError("Selecciona al menos un usuario.");
+            return;
+        }
+        if ((bulkAction === "set_role" || bulkAction === "add_group" || bulkAction === "remove_group") && !bulkValue) {
+            setBulkError("Indica el valor (rol o grupo).");
+            return;
+        }
+        setIsBulking(true);
+        try {
+            const result = await userService.bulkUpdate({
+                userIds: Array.from(selectedUserIds),
+                action: bulkAction,
+                value: bulkValue,
+            });
+            setBulkSuccess(`Operación completada (${result.modified} usuarios afectados).`);
+            setSelectedUserIds(new Set());
+            setBulkValue("");
+            const usersData = await userService.getAllUsers();
+            setUsers(usersData);
+        } catch (err) {
+            setBulkError(err?.response?.data?.message || "Error procesando bulk.");
+        } finally {
+            setIsBulking(false);
+        }
+    };
+
     return (
         <div>
             <h2 className="text-2xl text-[var(--text-main)]">Gestión de Usuarios</h2>
             <p className="mt-2 mb-6 text-sm text-[var(--text-muted)]">
                 Administra accesos, roles y pertenencia a grupos desde una vista más limpia y fácil de revisar.
             </p>
+
+            {/* Barra bulk */}
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[16px] bg-white/80 p-3 shadow-sm">
+                <span className="text-sm font-semibold text-[var(--text-main)]">
+                    {selectedUserIds.size} seleccionados
+                </span>
+                <select
+                    value={bulkAction}
+                    onChange={(e) => {
+                        setBulkAction(e.target.value);
+                        setBulkValue("");
+                    }}
+                    className="app-select"
+                    disabled={isBulking || selectedUserIds.size === 0}
+                >
+                    <option value="">Acción...</option>
+                    <option value="set_role">Cambiar rol</option>
+                    <option value="add_group">Agregar a grupo</option>
+                    <option value="remove_group">Quitar de grupo</option>
+                </select>
+                {bulkAction === "set_role" && (
+                    <select
+                        value={bulkValue}
+                        onChange={(e) => setBulkValue(e.target.value)}
+                        className="app-select"
+                        disabled={isBulking}
+                    >
+                        <option value="">Rol...</option>
+                        {availableRoles.map((r) => (
+                            <option key={r} value={r}>{r}</option>
+                        ))}
+                    </select>
+                )}
+                {(bulkAction === "add_group" || bulkAction === "remove_group") && (
+                    <select
+                        value={bulkValue}
+                        onChange={(e) => setBulkValue(e.target.value)}
+                        className="app-select"
+                        disabled={isBulking}
+                    >
+                        <option value="">Grupo...</option>
+                        {allGroups.map((g) => (
+                            <option key={g._id} value={g._id}>{g.name}</option>
+                        ))}
+                    </select>
+                )}
+                <button
+                    type="button"
+                    onClick={runBulk}
+                    disabled={isBulking || selectedUserIds.size === 0 || !bulkAction}
+                    className="app-button-primary"
+                >
+                    {isBulking ? "Aplicando..." : "Aplicar"}
+                </button>
+                {bulkError && <span className="text-sm text-red-600">{bulkError}</span>}
+                {bulkSuccess && <span className="text-sm text-green-700">{bulkSuccess}</span>}
+            </div>
 
              {/* Opcional: Botón para crear nuevo usuario si implementas esa función para admins */}
              {/* <button
@@ -174,16 +288,30 @@ function UserManagement() {
                 <table className="app-table">
                     <thead>
                         <tr>
+                            <th scope="col" className="px-2 py-3 text-left">
+                                <input
+                                    type="checkbox"
+                                    checked={users.length > 0 && selectedUserIds.size === users.length}
+                                    onChange={toggleSelectAll}
+                                />
+                            </th>
                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuario</th>
                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rol</th>
                              <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grupos</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th> {/* Editar, Eliminar */}
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         {users.map((user) => (
                             <tr key={user._id}>
+                                <td className="px-2 py-2">
+                                    <input
+                                        type="checkbox"
+                                        checked={selectedUserIds.has(user._id)}
+                                        onChange={() => toggleUserSelected(user._id)}
+                                    />
+                                </td>
                                 <td className="whitespace-nowrap text-sm font-medium text-[var(--text-main)]">{user.username}</td>
                                 <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">{user.email}</td>
                                 <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">{user.role}</td>

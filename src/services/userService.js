@@ -63,12 +63,18 @@ const deleteUser = async (userId) => {
     }
 };
 
+const bulkUpdate = async ({ userIds, action, value }) => {
+    const response = await api.post('/users/bulk-update', { userIds, action, value });
+    return response.data;
+};
+
 const userService = {
     getMe,
-    getAllUsers, // Exportar nuevo servicio
-    getUserById, // Exportar nuevo servicio
-    updateUser, // Exportar nuevo servicio
-    deleteUser // Exportar nuevo servicio
+    getAllUsers,
+    getUserById,
+    updateUser,
+    deleteUser,
+    bulkUpdate,
 };
 
 export default userService;

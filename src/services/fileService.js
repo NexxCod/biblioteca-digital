@@ -131,6 +131,37 @@ const moveFilesBatch = async (fileIds, targetFolderId) => {
   return response.data;
 };
 
+const listRecent = async () => {
+  const r = await api.get("/files/recent");
+  return r.data;
+};
+
+const checkName = async (folderId, filename) => {
+  const r = await api.get(
+    `/files/check-name?folderId=${folderId}&filename=${encodeURIComponent(filename)}`
+  );
+  return r.data;
+};
+
+const listVersions = async (fileId) => {
+  const r = await api.get(`/files/${fileId}/versions`);
+  return r.data;
+};
+
+const uploadNewVersion = async (fileId, file, note = "", onProgress) => {
+  const formData = new FormData();
+  formData.append("file", file);
+  if (note) formData.append("note", note);
+  const r = await api.post(`/files/${fileId}/versions`, formData, {
+    headers: { "Content-Type": "multipart/form-data" },
+    onUploadProgress: (e) => {
+      if (!e.total || !onProgress) return;
+      onProgress(Math.round((e.loaded * 100) / e.total));
+    },
+  });
+  return r.data;
+};
+
 const trackAccess = async (fileId, action) => {
   if (!fileId) return;
   try {
@@ -154,6 +185,10 @@ const fileService = {
   moveFile,
   moveFilesBatch,
   trackAccess,
+  listRecent,
+  checkName,
+  listVersions,
+  uploadNewVersion,
 };
 
 export default fileService;

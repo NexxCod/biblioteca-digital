@@ -8,6 +8,8 @@ function LibraryFolderGrid({
   onDeleteClick,
   onEditClick,
   onMoveClick,
+  onSubscribeClick,
+  subscribedIds,
   user,
   selectable = false,
   selectedIds,
@@ -40,6 +42,8 @@ function LibraryFolderGrid({
           onDeleteClick={onDeleteClick}
           onEditClick={onEditClick}
           onMoveClick={onMoveClick}
+          onSubscribeClick={onSubscribeClick}
+          isSubscribed={subscribedIds?.has?.(folder._id) || false}
           user={user}
           selectable={selectable}
           isSelected={selectedIds?.has?.(folder._id) || false}

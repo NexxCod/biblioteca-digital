@@ -36,6 +36,11 @@ const updateMySignature = async (signature) => {
   return response.data;
 };
 
+const cancelScheduled = async (id) => {
+  const r = await api.patch(`/admin/communications/${id}/cancel`);
+  return r.data;
+};
+
 const communicationService = {
   previewRecipients,
   sendCommunication,
@@ -43,6 +48,7 @@ const communicationService = {
   getCommunication,
   fetchMySignature,
   updateMySignature,
+  cancelScheduled,
 };
 
 export default communicationService;

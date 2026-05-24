@@ -10,6 +10,7 @@ const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ModernForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ModernResetPasswordPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
+const RecentFilesPage = lazy(() => import("./pages/RecentFilesPage"));
 
 function App() {
   return (
@@ -58,6 +59,14 @@ function App() {
           element={
             <ProtectedRoute>
               <ProfilePage />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/recent"
+          element={
+            <ProtectedRoute>
+              <RecentFilesPage />
             </ProtectedRoute>
           }
         />
