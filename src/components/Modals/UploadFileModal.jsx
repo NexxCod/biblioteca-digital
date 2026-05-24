@@ -17,6 +17,15 @@ const DEFAULT_DIRECT_UPLOAD_THRESHOLD_MB = 50;
 const generateQueueId = () =>
   `${Date.now()}-${Math.round(Math.random() * 1e6)}`;
 
+const bumpFilename = (name) => {
+  const m = name.match(/^(.+?)(?:\s*\((\d+)\))?(\.[^.]+)?$/);
+  if (!m) return `${name} (2)`;
+  const base = m[1];
+  const n = m[2] ? parseInt(m[2], 10) + 1 : 2;
+  const ext = m[3] || "";
+  return `${base} (${n})${ext}`;
+};
+
 const formatBytes = (bytes) => {
   if (!bytes) return "0 B";
   const k = 1024;
@@ -79,6 +88,50 @@ function UploadFileModal({
     };
   }, [isOpen]);
 
+  // Detecta colisiones de nombre apenas se añaden archivos a la cola
+  useEffect(() => {
+    if (!targetFolderId) return;
+    const toCheck = queue.filter(
+      (it) => it.status === STATUS.PENDING && it.conflict === null
+    );
+    if (!toCheck.length) return;
+    let cancelled = false;
+    (async () => {
+      for (const it of toCheck) {
+        try {
+          const res = await fileService.checkName(targetFolderId, it.file.name);
+          if (cancelled) return;
+          if (res?.exists && res.file) {
+            setQueue((prev) =>
+              prev.map((q) =>
+                q.id === it.id
+                  ? { ...q, conflict: { existingFile: res.file } }
+                  : q
+              )
+            );
+          } else {
+            // marca como verificado (sin conflicto)
+            setQueue((prev) =>
+              prev.map((q) =>
+                q.id === it.id ? { ...q, conflict: { existingFile: null } } : q
+              )
+            );
+          }
+        } catch {
+          // si falla la verificación, no bloqueamos
+          setQueue((prev) =>
+            prev.map((q) =>
+              q.id === it.id ? { ...q, conflict: { existingFile: null } } : q
+            )
+          );
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [queue, targetFolderId]);
+
   const directUploadThresholdBytes = useMemo(
     () => (settings.directUploadThresholdMb || 50) * 1024 * 1024,
     [settings.directUploadThresholdMb]
@@ -120,6 +173,11 @@ function UploadFileModal({
           tags: "",
           groupId: "",
           notifyOnReady: settings.notifyDefaultEnabled,
+          // Resolución de conflicto si ya existe un archivo con el mismo
+          // nombre en la carpeta destino (subido por el mismo usuario).
+          conflict: null, // { existingFile } cuando se detecta
+          resolution: "upload", // "upload" | "replace" | "duplicate" | "rename"
+          renameTo: "",
         });
       }
       return next;
@@ -161,15 +219,60 @@ function UploadFileModal({
       errorMessage: "",
     });
 
+    // Resolución de conflicto de nombre
+    const resolution = item.resolution || "upload";
+    const existingFile = item.conflict?.existingFile;
+
+    // Si el usuario eligió reemplazar (nueva versión), llamamos al endpoint
+    // de versiones del archivo existente y salimos.
+    if (resolution === "replace" && existingFile?._id) {
+      try {
+        const result = await fileService.uploadNewVersion(
+          existingFile._id,
+          item.file,
+          "",
+          (percent) => updateItem(item.id, { progress: percent })
+        );
+        updateItem(item.id, {
+          status: STATUS.SUCCESS,
+          progress: 100,
+          result,
+        });
+        return { ok: true, result };
+      } catch (error) {
+        const message =
+          error?.response?.data?.message ||
+          error?.message ||
+          "Error al reemplazar.";
+        updateItem(item.id, {
+          status: STATUS.ERROR,
+          errorMessage: message,
+        });
+        return { ok: false, error };
+      }
+    }
+
+    // Resolución "rename" o "duplicate": cambiamos el filename efectivo.
+    let effectiveName = item.file.name;
+    if (resolution === "rename" && item.renameTo) {
+      effectiveName = item.renameTo.trim();
+    } else if (resolution === "duplicate") {
+      effectiveName = bumpFilename(item.file.name);
+    }
+    const namedFile =
+      effectiveName !== item.file.name
+        ? new File([item.file], effectiveName, { type: item.file.type })
+        : item.file;
+
     try {
-      const useDirect = item.file.size > directUploadThresholdBytes;
+      const useDirect = namedFile.size > directUploadThresholdBytes;
       let result;
 
       if (useDirect) {
         const session = await driveUploadService.startDirectUploadSession({
-          filename: item.file.name,
-          mimeType: item.file.type || "application/octet-stream",
-          size: item.file.size,
+          filename: namedFile.name,
+          mimeType: namedFile.type || "application/octet-stream",
+          size: namedFile.size,
           description: metadata.description,
           folderId: targetFolderId,
           assignedGroupId: metadata.groupId || null,
@@ -178,7 +281,7 @@ function UploadFileModal({
 
         const driveResponse = await driveUploadService.uploadFileToGoogle(
           session.uploadUrl,
-          item.file,
+          namedFile,
           (percent) => updateItem(item.id, { progress: percent })
         );
 
@@ -194,7 +297,7 @@ function UploadFileModal({
         });
       } else {
         const formData = new FormData();
-        formData.append("file", item.file);
+        formData.append("file", namedFile);
         formData.append("description", metadata.description || "");
         formData.append("tags", metadata.tags || "");
         formData.append("folderId", targetFolderId);
@@ -505,6 +608,10 @@ function QueueItem({
         <p className="mt-1 text-xs text-red-600">{item.errorMessage}</p>
       )}
 
+      {item.status === STATUS.PENDING && item.conflict?.existingFile && (
+        <ConflictPicker item={item} onUpdate={onUpdate} />
+      )}
+
       {!sharedMode && item.status === STATUS.PENDING && (
         <div className="mt-3 grid gap-2 sm:grid-cols-2">
           <input
@@ -544,6 +651,80 @@ function QueueItem({
             Notificar
           </label>
         </div>
+      )}
+    </div>
+  );
+}
+
+function ConflictPicker({ item, onUpdate }) {
+  const resolution = item.resolution || "upload";
+  const existing = item.conflict.existingFile;
+
+  const options = [
+    {
+      value: "replace",
+      label: "Reemplazar (nueva versión)",
+      hint: "Mantiene el archivo actual como versión anterior y deja el tuyo como activo.",
+    },
+    {
+      value: "duplicate",
+      label: "Subir como copia",
+      hint: `Se guardará como "${bumpFilename(item.file.name)}".`,
+    },
+    {
+      value: "rename",
+      label: "Renombrar antes de subir",
+      hint: "Elegir un nuevo nombre.",
+    },
+  ];
+
+  return (
+    <div className="mt-3 rounded-[14px] border border-amber-200 bg-amber-50 px-3 py-2.5">
+      <p className="text-xs font-semibold text-amber-900">
+        Ya existe un archivo tuyo con este nombre en esta carpeta
+      </p>
+      <p className="mt-0.5 text-[11px] text-amber-800">
+        {existing.filename}
+        {existing.size
+          ? ` · ${(existing.size / 1024 / 1024).toFixed(1)} MB`
+          : ""}
+      </p>
+      <div className="mt-2 space-y-1">
+        {options.map((opt) => {
+          const selected = resolution === opt.value;
+          return (
+            <label
+              key={opt.value}
+              className={`flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-xs ${
+                selected ? "bg-white" : "hover:bg-white/60"
+              }`}
+            >
+              <input
+                type="radio"
+                checked={selected}
+                onChange={() => onUpdate({ resolution: opt.value })}
+                className="mt-0.5"
+              />
+              <span>
+                <span className="font-medium text-[var(--text-main)]">
+                  {opt.label}
+                </span>
+                <span className="ml-1 text-[var(--text-muted)]">
+                  · {opt.hint}
+                </span>
+              </span>
+            </label>
+          );
+        })}
+      </div>
+      {resolution === "rename" && (
+        <input
+          type="text"
+          value={item.renameTo || ""}
+          onChange={(e) => onUpdate({ renameTo: e.target.value })}
+          placeholder={`Nuevo nombre (ej: ${bumpFilename(item.file.name)})`}
+          className="app-input mt-2 text-xs"
+        />
       )}
     </div>
   );

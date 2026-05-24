@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useMemo, useState } from "react";
 import { format } from "date-fns";
 import fileService from "../services/fileService";
 import { isPreviewable } from "../utils/filePreview";
@@ -25,6 +25,24 @@ const formatBytes = (b) => {
   return `${(b / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 };
 
+const COLUMNS = [
+  { key: "filename", label: "Nombre", className: "px-3 py-2" },
+  { key: "fileType", label: "Tipo", className: "px-3 py-2" },
+  { key: "size", label: "Tamaño", className: "px-3 py-2 hidden md:table-cell" },
+  { key: "uploadedBy", label: "Subido por", sortable: false, className: "px-3 py-2 hidden lg:table-cell" },
+  { key: "createdAt", label: "Fecha", className: "px-3 py-2 hidden md:table-cell" },
+  { key: "viewCount", label: "Vistas", className: "px-3 py-2 hidden xl:table-cell text-right" },
+];
+
+function getSortValue(file, key) {
+  if (key === "filename") return (file.filename || "").toLowerCase();
+  if (key === "fileType") return file.fileType || "";
+  if (key === "size") return file.size || 0;
+  if (key === "createdAt") return new Date(file.createdAt || 0).getTime();
+  if (key === "viewCount") return file.viewCount || 0;
+  return "";
+}
+
 function LibraryFileList({
   files,
   isLoading,
@@ -35,6 +53,30 @@ function LibraryFileList({
   onFavoriteToggle,
   favoriteIds,
 }) {
+  const [sortBy, setSortBy] = useState(null);
+  const [sortOrder, setSortOrder] = useState("asc");
+
+  const sortedFiles = useMemo(() => {
+    if (!sortBy || !files?.length) return files || [];
+    const dir = sortOrder === "asc" ? 1 : -1;
+    return [...files].sort((a, b) => {
+      const av = getSortValue(a, sortBy);
+      const bv = getSortValue(b, sortBy);
+      if (av < bv) return -1 * dir;
+      if (av > bv) return 1 * dir;
+      return 0;
+    });
+  }, [files, sortBy, sortOrder]);
+
+  const handleSort = (key) => {
+    if (sortBy === key) {
+      setSortOrder((p) => (p === "asc" ? "desc" : "asc"));
+    } else {
+      setSortBy(key);
+      setSortOrder("asc");
+    }
+  };
+
   if (isLoading && (!files || files.length === 0)) {
     return (
       <div className="space-y-2">
@@ -58,23 +100,45 @@ function LibraryFileList({
 
   if (!files?.length) return null;
 
+  const Arrow = ({ direction }) => (
+    <span className="inline-block w-3 text-[var(--brand)]">
+      {direction === "asc" ? "↑" : "↓"}
+    </span>
+  );
+
   return (
     <div className="overflow-x-auto rounded-[16px] bg-white/85 shadow-sm">
       <table className="w-full text-sm">
         <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
           <tr>
             <th className="px-3 py-2"></th>
-            <th className="px-3 py-2">Nombre</th>
-            <th className="px-3 py-2">Tipo</th>
-            <th className="px-3 py-2 hidden md:table-cell">Tamaño</th>
-            <th className="px-3 py-2 hidden lg:table-cell">Subido por</th>
-            <th className="px-3 py-2 hidden md:table-cell">Fecha</th>
-            <th className="px-3 py-2 hidden xl:table-cell text-right">Vistas</th>
+            {COLUMNS.map((col) => {
+              const isActive = sortBy === col.key;
+              const sortable = col.sortable !== false;
+              return (
+                <th key={col.key} className={col.className}>
+                  {sortable ? (
+                    <button
+                      type="button"
+                      onClick={() => handleSort(col.key)}
+                      className={`inline-flex items-center gap-1 uppercase tracking-wide hover:text-[var(--text-main)] ${
+                        isActive ? "text-[var(--text-main)]" : ""
+                      }`}
+                    >
+                      {col.label}
+                      {isActive && <Arrow direction={sortOrder} />}
+                    </button>
+                  ) : (
+                    col.label
+                  )}
+                </th>
+              );
+            })}
             <th className="px-3 py-2 text-right">Acciones</th>
           </tr>
         </thead>
         <tbody>
-          {files.map((file) => {
+          {sortedFiles.map((file) => {
             const isLink =
               file.fileType === "video_link" ||
               file.fileType === "generic_link";

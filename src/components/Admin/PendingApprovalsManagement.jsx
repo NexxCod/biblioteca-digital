@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useState } from "react";
+import toast from "react-hot-toast";
 import fileService from "../../services/fileService";
 import { format } from "date-fns";
 
@@ -37,7 +38,7 @@ function PendingApprovalsManagement() {
       await fileService.approveFile(id);
       setItems((prev) => prev.filter((it) => it._id !== id));
     } catch (err) {
-      alert(err?.response?.data?.message || "No se pudo aprobar.");
+      toast.error(err?.response?.data?.message || "No se pudo aprobar.");
     } finally {
       setActionState((prev) => {
         const next = { ...prev };
@@ -62,7 +63,7 @@ function PendingApprovalsManagement() {
       setRejectionDialog(null);
       setRejectionReason("");
     } catch (err) {
-      alert(err?.response?.data?.message || "No se pudo rechazar.");
+      toast.error(err?.response?.data?.message || "No se pudo rechazar.");
     } finally {
       setActionState((prev) => {
         const next = { ...prev };

@@ -2,6 +2,25 @@ import React from "react";
 import { Tooltip } from "react-tooltip";
 import { useNavigate } from "react-router-dom";
 import NotificationsBell from "./NotificationsBell";
+import { useTheme } from "../hooks/useTheme";
+
+const SunIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" strokeLinecap="round" />
+  </svg>
+);
+const MoonIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="currentColor">
+    <path d="M21 12.79A9 9 0 1 1 11.21 3a7 7 0 0 0 9.79 9.79Z" />
+  </svg>
+);
+const SearchKbdIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+    <circle cx="11" cy="11" r="7" />
+    <path d="m21 21-4.3-4.3" />
+  </svg>
+);
 
 const FolderPlusIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
@@ -62,8 +81,15 @@ function LibraryHeader({
   logout,
 }) {
   const navigate = useNavigate();
+  const { resolved, toggle: toggleTheme } = useTheme();
   const userTooltipId = "header-user-tooltip";
   const canCreateFolders = user?.role !== "usuario";
+
+  const openSearch = () => {
+    if (typeof window !== "undefined" && typeof window.__openSearch === "function") {
+      window.__openSearch();
+    }
+  };
 
   const userInfoHtml = user
     ? `
@@ -112,6 +138,27 @@ function LibraryHeader({
           </div>
 
           <div className="flex flex-wrap items-center gap-2 lg:justify-end">
+            <button
+              type="button"
+              onClick={openSearch}
+              className="flex items-center gap-2 rounded-full border border-[var(--line-soft)] bg-white/70 px-3 py-2 text-sm text-[var(--text-muted)] shadow-sm hover:bg-white"
+              title="Buscar (Ctrl/⌘+K)"
+            >
+              <SearchKbdIcon />
+              <span className="hidden sm:inline">Buscar</span>
+              <kbd className="hidden rounded-md border border-[var(--line-soft)] bg-white px-1.5 py-0.5 text-[10px] font-bold text-[var(--text-soft)] sm:inline">
+                ⌘K
+              </kbd>
+            </button>
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-[var(--text-main)] shadow-sm hover:bg-white"
+              title={resolved === "dark" ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+              aria-label="Cambiar tema"
+            >
+              {resolved === "dark" ? <SunIcon /> : <MoonIcon />}
+            </button>
             <button
               type="button"
               onClick={() => navigate("/recent")}

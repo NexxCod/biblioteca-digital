@@ -103,6 +103,8 @@ function LibraryFileCard({
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState("");
   const [showPreview, setShowPreview] = useState(false);
+  const [viewBump, setViewBump] = useState(0);
+  const [downloadBump, setDownloadBump] = useState(0);
   const isAdmin = user?.role === "admin";
   const isOwner = user && file.uploadedBy && file.uploadedBy._id === user._id;
   const canModify = isAdmin || isOwner;
@@ -144,6 +146,7 @@ function LibraryFileCard({
 
     try {
       fileService.trackAccess(file._id, "download");
+      setDownloadBump((b) => b + 1);
       window.open(file.secureUrl, "_blank");
     } catch (_error) {
       setDownloadError("No se pudo abrir el archivo.");
@@ -154,11 +157,13 @@ function LibraryFileCard({
 
   const handleLinkClick = () => {
     fileService.trackAccess(file._id, "open_link");
+    setViewBump((b) => b + 1);
   };
 
   const handlePreviewClick = (event) => {
     event.preventDefault();
     event.stopPropagation();
+    setViewBump((b) => b + 1);
     if (onPreviewClick) {
       onPreviewClick(file);
     } else {
@@ -302,20 +307,25 @@ function LibraryFileCard({
               ? format(new Date(file.createdAt), "dd/MM/yyyy")
               : "Sin fecha"}
           </p>
-          {canSeeCounts && (file.viewCount > 0 || file.downloadCount > 0) && (
-            <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--text-soft)]">
-              {file.viewCount > 0 && (
-                <span className="rounded-full bg-white px-1.5 py-0.5 shadow-sm" title="Vistas">
-                  👁 {file.viewCount}
-                </span>
-              )}
-              {file.downloadCount > 0 && (
-                <span className="rounded-full bg-white px-1.5 py-0.5 shadow-sm" title="Descargas/Aperturas">
-                  ⬇ {file.downloadCount}
-                </span>
-              )}
-            </div>
-          )}
+          {(() => {
+            const views = (file.viewCount || 0) + viewBump;
+            const downloads = (file.downloadCount || 0) + downloadBump;
+            if (!canSeeCounts || (views === 0 && downloads === 0)) return null;
+            return (
+              <div className="flex items-center gap-1.5 text-[10px] font-semibold text-[var(--text-soft)]">
+                {views > 0 && (
+                  <span className="rounded-full bg-white px-1.5 py-0.5 shadow-sm" title="Vistas">
+                    👁 {views}
+                  </span>
+                )}
+                {downloads > 0 && (
+                  <span className="rounded-full bg-white px-1.5 py-0.5 shadow-sm" title="Descargas/Aperturas">
+                    ⬇ {downloads}
+                  </span>
+                )}
+              </div>
+            );
+          })()}
         </div>
         {downloadError && (
           <p className="mt-2 text-sm text-[#8e2b2b]">{downloadError}</p>
