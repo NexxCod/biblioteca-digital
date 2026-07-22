@@ -71,6 +71,33 @@ export const AuthProvider = ({ children }) => {
         }
     };
 
+    // Función de Login con enlace de acceso (magic link)
+    const loginWithMagicLink = async (magicToken) => {
+        try {
+            setLoading(true);
+            const data = await authService.verifyLoginLink(magicToken);
+            if (data && data.token) {
+                const { token: receivedToken, ...userData } = data;
+                localStorage.setItem('authToken', receivedToken);
+                localStorage.setItem('authUser', JSON.stringify(userData));
+                setToken(receivedToken);
+                setUser(userData);
+                setLoading(false);
+                return true;
+            } else {
+                throw new Error("Respuesta de acceso inválida del servidor");
+            }
+        } catch (error) {
+            console.error("Error en AuthContext loginWithMagicLink:", error);
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('authUser');
+            setToken(null);
+            setUser(null);
+            setLoading(false);
+            throw error;
+        }
+    };
+
     // Función de Logout
     const logout = () => {
         localStorage.removeItem('authToken');
@@ -111,6 +138,7 @@ export const AuthProvider = ({ children }) => {
         isLoggedIn: !!user,   // Booleano: true si user no es null
         isLoading: loading,   // Booleano: true mientras se verifica el token inicial
         login,                // Función para iniciar sesión
+        loginWithMagicLink,   // Función para iniciar sesión con enlace por correo
         logout,               // Función para cerrar sesión
         register              // Función para registrarse
     };

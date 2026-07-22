@@ -76,6 +76,28 @@ const changePassword = async (currentPassword, newPassword, confirmNewPassword) 
     }
 };
 
+// Solicitar enlace de acceso sin contraseña (magic link)
+const requestLoginLink = async (email) => {
+    try {
+        const response = await api.post(`/users/magic-link`, { email });
+        return response.data; // Espera { message: '...' }
+    } catch (error) {
+        console.error("Error en servicio de enlace de acceso:", error.response?.data || error.message);
+        throw error || new Error('Error al solicitar el enlace de acceso.');
+    }
+};
+
+// Canjear el enlace de acceso por una sesión (devuelve usuario + token JWT)
+const verifyLoginLink = async (token) => {
+    try {
+        const response = await api.post(`/users/magic-link/verify`, { token });
+        return response.data; // Misma forma que login: { _id, username, email, role, groups, token, ... }
+    } catch (error) {
+        console.error("Error en servicio de canje de enlace de acceso:", error.response?.data || error.message);
+        throw error || new Error('Error al validar el enlace de acceso.');
+    }
+};
+
 const resendVerificationEmail = async (email) => {
     try {
         const response = await api.post(`/users/resend-verification`, { email });
@@ -94,6 +116,8 @@ const authService = {
     resetPassword,
     changePassword,
     resendVerificationEmail,
+    requestLoginLink,
+    verifyLoginLink,
 };
 
 export default authService;

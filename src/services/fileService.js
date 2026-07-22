@@ -136,6 +136,12 @@ const listRecent = async () => {
   return r.data;
 };
 
+// Últimos archivos subidos a la biblioteca visibles para el usuario (según rol/grupos)
+const listRecentUploads = async (limit = 12) => {
+  const r = await api.get(`/files/recent-uploads?limit=${limit}`);
+  return r.data;
+};
+
 const checkName = async (folderId, filename) => {
   const r = await api.get(
     `/files/check-name?folderId=${folderId}&filename=${encodeURIComponent(filename)}`
@@ -186,6 +192,7 @@ const fileService = {
   moveFilesBatch,
   trackAccess,
   listRecent,
+  listRecentUploads,
   checkName,
   listVersions,
   uploadNewVersion,

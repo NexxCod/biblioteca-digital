@@ -11,6 +11,7 @@ import SearchCommandModal from "./components/SearchCommandModal";
 const HomePage = lazy(() => import("./pages/LibraryHomePage"));
 const AdminPage = lazy(() => import("./pages/ModernAdminPage"));
 const VerifyEmailPage = lazy(() => import("./pages/VerifyEmailPage"));
+const MagicLinkPage = lazy(() => import("./pages/MagicLinkPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/ModernForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/ModernResetPasswordPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
@@ -92,6 +93,7 @@ function AppShell() {
           <Route path="/login" element={<ModernLoginPage />} />
           <Route path="/register" element={<ModernRegisterPage />} />
           <Route path="/verify-email/:token" element={<VerifyEmailPage />} />
+          <Route path="/magic-link/:token" element={<MagicLinkPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
 

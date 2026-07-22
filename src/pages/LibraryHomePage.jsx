@@ -23,6 +23,7 @@ import CommentsModal from "../components/Modals/CommentsModal";
 import FileVersionsModal from "../components/Modals/FileVersionsModal";
 import SubscribeFolderModal from "../components/Modals/SubscribeFolderModal";
 import AnnouncementBanner from "../components/AnnouncementBanner";
+import RecentUploadsPanel from "../components/RecentUploadsPanel";
 import Breadcrumbs from "../components/Breadcrumbs";
 import LibraryFileList from "../components/LibraryFileList";
 import fileService from "../services/fileService";
@@ -410,6 +411,10 @@ function LibraryHomePage() {
         />
 
         <AnnouncementBanner />
+
+        {!folderIdFromUrl && (
+          <RecentUploadsPanel user={user} onPreviewClick={setPreviewFile} />
+        )}
 
         {folderIdFromUrl && <Breadcrumbs folderId={folderIdFromUrl} />}
 
