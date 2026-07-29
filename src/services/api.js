@@ -26,6 +26,7 @@ const AUTH_PAGES = [
   '/reset-password',
   '/verify-email',
   '/magic-link',
+  '/sso',
 ];
 
 const isOnAuthPage = () => {
