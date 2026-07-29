@@ -8,6 +8,7 @@ function ModernLoginPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { login, isLoggedIn, isLoading, user } = useAuth();
+  const [mode, setMode] = useState("password"); // "password" | "magic"
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
@@ -15,6 +16,8 @@ function ModernLoginPage() {
   const [resendError, setResendError] = useState("");
   const [resendMessage, setResendMessage] = useState("");
   const [isResending, setIsResending] = useState(false);
+  const [magicMessage, setMagicMessage] = useState("");
+  const [isSendingMagicLink, setIsSendingMagicLink] = useState(false);
 
   const sessionExpired = searchParams.get("expired") === "1";
   const redirectTarget = useMemo(() => {
@@ -28,6 +31,15 @@ function ModernLoginPage() {
       navigate(redirectTarget, { replace: true });
     }
   }, [isLoggedIn, navigate, user, redirectTarget]);
+
+  const switchMode = (nextMode) => {
+    setMode(nextMode);
+    setError("");
+    setMagicMessage("");
+    setResendError("");
+    setResendMessage("");
+    setShowResendVerification(false);
+  };
 
   const handleResendVerification = async () => {
     if (!email) {
@@ -87,6 +99,30 @@ function ModernLoginPage() {
     }
   };
 
+  const handleMagicLinkSubmit = async (event) => {
+    event.preventDefault();
+    setError("");
+    setMagicMessage("");
+
+    if (!email) {
+      setError("Ingresa tu correo para enviarte el enlace de acceso.");
+      return;
+    }
+
+    setIsSendingMagicLink(true);
+    try {
+      const response = await authService.requestLoginLink(email);
+      setMagicMessage(
+        response.message ||
+          "Si tu correo está registrado, recibirás un enlace de acceso en unos segundos."
+      );
+    } catch (err) {
+      setError(err.message || "No se pudo enviar el enlace de acceso.");
+    } finally {
+      setIsSendingMagicLink(false);
+    }
+  };
+
   if (isLoading && !isLoggedIn) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
@@ -104,79 +140,172 @@ function ModernLoginPage() {
       title="Iniciar sesión"
       description="Accede con tu cuenta."
     >
-      <form onSubmit={handleSubmit} className="space-y-5">
-        <div>
-          <label className="field-label" htmlFor="email">
-            Correo electrónico
-          </label>
-          <input
-            type="email"
-            id="email"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            placeholder="tu@email.com"
-            className="app-input"
-            required
-          />
-        </div>
+      <div className="mb-5 inline-flex w-full overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-sm">
+        <button
+          type="button"
+          onClick={() => switchMode("password")}
+          className={`flex-1 px-3 py-2 font-semibold transition ${
+            mode === "password"
+              ? "bg-[var(--brand)] text-white"
+              : "text-[var(--text-muted)]"
+          }`}
+        >
+          Con contraseña
+        </button>
+        <button
+          type="button"
+          onClick={() => switchMode("magic")}
+          className={`flex-1 px-3 py-2 font-semibold transition ${
+            mode === "magic"
+              ? "bg-[var(--brand)] text-white"
+              : "text-[var(--text-muted)]"
+          }`}
+        >
+          Con enlace al correo
+        </button>
+      </div>
 
-        <div>
-          <label className="field-label" htmlFor="password">
-            Contraseña
-          </label>
-          <input
-            type="password"
-            id="password"
-            value={password}
-            onChange={(event) => setPassword(event.target.value)}
-            placeholder="Tu contraseña"
-            className="app-input"
-            required
-          />
-        </div>
-
-        {sessionExpired && !error && (
-          <div className="status-warning">
-            Tu sesión expiró. Vuelve a iniciar sesión para continuar.
+      {mode === "magic" ? (
+        <form onSubmit={handleMagicLinkSubmit} className="space-y-5">
+          <div>
+            <label className="field-label" htmlFor="magic-email">
+              Correo electrónico
+            </label>
+            <input
+              type="email"
+              id="magic-email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="tu@email.com"
+              className="app-input"
+              autoFocus
+              required
+            />
+            <p className="mt-2 text-xs text-[var(--text-muted)]">
+              Te enviaremos un enlace para entrar sin escribir tu contraseña.
+              Válido por 15 minutos.
+            </p>
           </div>
-        )}
 
-        {error && <div className="status-error">{error}</div>}
+          {sessionExpired && !error && !magicMessage && (
+            <div className="status-warning">
+              Tu sesión expiró. Vuelve a iniciar sesión para continuar.
+            </div>
+          )}
 
-        {showResendVerification && !resendMessage && (
-          <div className="status-warning space-y-3">
-            <p>Tu correo aún no está verificado.</p>
+          {error && <div className="status-error">{error}</div>}
+          {magicMessage && <div className="status-success">{magicMessage}</div>}
+
+          <button
+            type="submit"
+            disabled={isSendingMagicLink}
+            className={`app-button-primary w-full ${
+              isSendingMagicLink ? "cursor-not-allowed opacity-50" : ""
+            }`}
+          >
+            {isSendingMagicLink
+              ? "Enviando enlace..."
+              : magicMessage
+                ? "Reenviar enlace"
+                : "Enviarme el enlace de acceso"}
+          </button>
+
+          <div className="flex items-center justify-between gap-3 pt-1 text-sm text-[var(--text-muted)]">
+            <Link to="/register" className="auth-link">
+              Crear cuenta
+            </Link>
             <button
               type="button"
-              onClick={handleResendVerification}
-              disabled={isResending}
-              className={`app-button-secondary w-full ${isResending ? "cursor-not-allowed opacity-50" : ""}`}
+              onClick={() => switchMode("password")}
+              className="auth-link"
             >
-              {isResending ? "Reenviando..." : "Reenviar verificación"}
+              Prefiero usar contraseña
             </button>
-            {resendError && <p className="text-sm text-[#8b4f2e]">{resendError}</p>}
           </div>
-        )}
+        </form>
+      ) : (
+        <form onSubmit={handleSubmit} className="space-y-5">
+          <div>
+            <label className="field-label" htmlFor="email">
+              Correo electrónico
+            </label>
+            <input
+              type="email"
+              id="email"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              placeholder="tu@email.com"
+              className="app-input"
+              required
+            />
+          </div>
 
-        {resendMessage && <div className="status-success">{resendMessage}</div>}
+          <div>
+            <label className="field-label" htmlFor="password">
+              Contraseña
+            </label>
+            <input
+              type="password"
+              id="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Tu contraseña"
+              className="app-input"
+              required
+            />
+          </div>
 
-        <button
-          type="submit"
-          disabled={isLoading}
-          className={`app-button-primary w-full ${isLoading ? "cursor-not-allowed opacity-50" : ""}`}
-        >
-          {isLoading ? "Ingresando..." : "Entrar a la biblioteca"}
-        </button>
+          {sessionExpired && !error && (
+            <div className="status-warning">
+              Tu sesión expiró. Vuelve a iniciar sesión para continuar.
+            </div>
+          )}
 
-        <div className="flex items-center justify-between gap-3 pt-1 text-sm text-[var(--text-muted)]">
-          <Link to="/register" className="auth-link">
-            Crear cuenta
-          </Link>
-          <Link to="/forgot-password" className="auth-link">
-            ¿Olvidaste tu contraseña?
-          </Link>
-        </div>
-      </form>
+          {error && <div className="status-error">{error}</div>}
+
+          {showResendVerification && !resendMessage && (
+            <div className="status-warning space-y-3">
+              <p>Tu correo aún no está verificado.</p>
+              <button
+                type="button"
+                onClick={handleResendVerification}
+                disabled={isResending}
+                className={`app-button-secondary w-full ${isResending ? "cursor-not-allowed opacity-50" : ""}`}
+              >
+                {isResending ? "Reenviando..." : "Reenviar verificación"}
+              </button>
+              {resendError && <p className="text-sm text-[#8b4f2e]">{resendError}</p>}
+            </div>
+          )}
+
+          {resendMessage && <div className="status-success">{resendMessage}</div>}
+
+          <button
+            type="submit"
+            disabled={isLoading}
+            className={`app-button-primary w-full ${isLoading ? "cursor-not-allowed opacity-50" : ""}`}
+          >
+            {isLoading ? "Ingresando..." : "Entrar a la biblioteca"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => switchMode("magic")}
+            className="app-button-secondary w-full"
+          >
+            ✉️ Recibir un enlace de acceso por correo
+          </button>
+
+          <div className="flex items-center justify-between gap-3 pt-1 text-sm text-[var(--text-muted)]">
+            <Link to="/register" className="auth-link">
+              Crear cuenta
+            </Link>
+            <Link to="/forgot-password" className="auth-link">
+              ¿Olvidaste tu contraseña?
+            </Link>
+          </div>
+        </form>
+      )}
     </AuthSplitLayout>
   );
 }
