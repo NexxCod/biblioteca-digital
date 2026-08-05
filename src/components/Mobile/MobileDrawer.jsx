@@ -1,6 +1,7 @@
 import React, { useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../../hooks/useTheme";
+import { PREINFORME_URL, HAY_PREINFORME } from "../../utils/preinforme";
 
 const ItemIcon = ({ children }) => (
   <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[var(--brand-soft)] text-[var(--brand)]">
@@ -134,6 +135,38 @@ function MobileDrawer({ open, onClose, user, onLogout }) {
             label="Mi perfil"
             onClick={() => go("/profile")}
           />
+
+          <div className="my-3 h-px bg-[var(--line-soft)]" />
+
+          {/* La puerta de vuelta a la otra mitad de la plataforma. En el
+              teléfono es donde más falta hace: no hay pestañas a mano ni
+              «atrás» del navegador si la biblioteca se abrió sola. */}
+          {HAY_PREINFORME && (
+            <a
+              href={PREINFORME_URL}
+              onClick={onClose}
+              className="flex w-full items-center gap-3 rounded-[14px] px-3 py-2.5 text-left hover:bg-white/70 active:bg-white/85"
+            >
+              <ItemIcon>
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+                  <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                  <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                  <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                  <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                  <path d="M14 12H8" />
+                  <path d="m11 9-3 3 3 3" />
+                </svg>
+              </ItemIcon>
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-semibold text-[var(--text-main)]">
+                  Preinforme Analytics
+                </span>
+                <span className="block truncate text-xs text-[var(--text-muted)]">
+                  Volver a la plataforma de preinformes
+                </span>
+              </span>
+            </a>
+          )}
 
           <div className="my-3 h-px bg-[var(--line-soft)]" />
 
