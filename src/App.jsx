@@ -16,6 +16,7 @@ const ForgotPasswordPage = lazy(() => import("./pages/ModernForgotPasswordPage")
 const ResetPasswordPage = lazy(() => import("./pages/ModernResetPasswordPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const RecentFilesPage = lazy(() => import("./pages/RecentFilesPage"));
+const SsoPage = lazy(() => import("./pages/SsoPage"));
 
 function ThemedToaster() {
   const { resolved } = useTheme();
@@ -96,6 +97,7 @@ function AppShell() {
           <Route path="/magic-link/:token" element={<MagicLinkPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
+          <Route path="/sso" element={<SsoPage />} />
 
           <Route
             path="/"

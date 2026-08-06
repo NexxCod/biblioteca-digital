@@ -3,6 +3,7 @@ import { Tooltip } from "react-tooltip";
 import { useNavigate } from "react-router-dom";
 import NotificationsBell from "./NotificationsBell";
 import { useTheme } from "../hooks/useTheme";
+import { PREINFORME_URL, HAY_PREINFORME } from "../utils/preinforme";
 
 const SunIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
@@ -60,6 +61,19 @@ const HomeIcon = () => (
 const ProfileIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
     <path fillRule="evenodd" d="M10 2a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm-5 14a5 5 0 1 1 10 0H5Z" clipRule="evenodd" />
+  </svg>
+);
+
+// Flecha de vuelta con el marco del estudio: la salida de la biblioteca hacia
+// la plataforma de preinformes, distinta del «Volver» de carpetas.
+const PreinformeIcon = () => (
+  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+    <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+    <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+    <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+    <path d="M14 12H8" />
+    <path d="m11 9-3 3 3 3" />
   </svg>
 );
 
@@ -124,6 +138,23 @@ function LibraryHeader({
                   <BackIcon />
                   Volver
                 </button>
+              )}
+              {/* Vuelta a la otra mitad de la plataforma. Se entra aquí desde
+                  el menú de Preinforme Analytics y no había puerta de regreso:
+                  con la biblioteca abierta en una pestaña nueva, ni siquiera
+                  servía el «atrás» del navegador. Es un <a> y no un botón para
+                  que se pueda abrir en otra pestaña como cualquier enlace. Y
+                  dice su nombre completo, que «Volver» ya está tomado por la
+                  navegación de carpetas. */}
+              {HAY_PREINFORME && (
+                <a
+                  href={PREINFORME_URL}
+                  className="app-button-secondary !min-h-[40px] !px-4 !py-2 text-sm"
+                  title="Volver a la plataforma de preinformes"
+                >
+                  <PreinformeIcon />
+                  Preinforme Analytics
+                </a>
               )}
               <span className="eyebrow">
                 {currentFolder ? "Carpeta activa" : "Biblioteca principal"}
