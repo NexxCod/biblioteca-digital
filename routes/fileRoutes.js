@@ -33,6 +33,10 @@ import {
   getFileById,
   getClasificacion,
 } from "../controllers/fileDetailController.js";
+import {
+  apiEstantes,
+  tieneFiltroDeEstante,
+} from "../controllers/estantesController.js";
 
 const uploadTempDir = path.join(os.tmpdir(), "biblioteca-digital-uploads");
 fs.mkdirSync(uploadTempDir, { recursive: true });
@@ -140,9 +144,19 @@ router.get("/recent-uploads", protect, listRecentUploads);
 router.get("/check-name", protect, checkFilenameInFolder);
 // Estantes y tipos con sus rótulos (formulario de subida, /subir?estante=…).
 router.get("/clasificacion", protect, getClasificacion);
+// Conteos por estante y tipo (+ «por ordenar» para admin y docente).
+router.get("/estantes", protect, apiEstantes.conteos);
+// Estante y tipo propuestos para un archivo que todavía no se sube.
+router.post("/sugerencia", protect, apiEstantes.sugerencia);
 
 router.post("/upload", protect, uploadSingleFile, uploadFile);
-router.get("/", protect, getFilesByFolder);
+// Con estante / tipoMaterial / sinTipo el listado lo filtra y pagina
+// controllers/estantesController.js; sin ellos, el listado de siempre.
+router.get("/", protect, (req, res) =>
+  tieneFiltroDeEstante(req.query)
+    ? apiEstantes.listar(req, res)
+    : getFilesByFolder(req, res)
+);
 // Un archivo, para el enlace directo /file/<id> (misma regla que la descarga).
 router.get("/:id", protect, getFileById);
 router.post("/add-link", protect, addLink);

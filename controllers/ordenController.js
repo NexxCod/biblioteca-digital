@@ -28,6 +28,7 @@ import mongoose from "mongoose";
 import File from "../models/File.js";
 import Folder from "../models/Folder.js";
 import { logAudit } from "../utils/auditLog.js";
+import { alcanceDeOrden } from "../utils/alcanceOrden.js";
 import { userCanWriteFolder } from "../utils/folderPermissions.js";
 import { normalizarTexto } from "../utils/clasificacion.js";
 import {
@@ -113,37 +114,9 @@ const paginar = (lista, { pagina, limite }) => ({
 });
 
 const crearOrden = ({ repo = repoMongo, log = console } = {}) => {
-  // Qué puede tocar quien pide.
-  const alcanceDe = (req, mapa) => {
-    const yo = String(req.user._id);
-    if (req.user.role === "admin") {
-      return {
-        filtro: {},
-        puedeArchivo: () => true,
-        puedeCarpeta: () => true,
-      };
-    }
-    const escribibles = new Set(
-      [...mapa.values()]
-        .filter((c) => userCanWriteFolder(req, c.original))
-        .map((c) => c.id)
-    );
-    return {
-      filtro: {
-        $or: [
-          { uploadedBy: req.user._id },
-          { folder: { $in: [...escribibles] } },
-        ],
-      },
-      puedeArchivo: (f) =>
-        idDe(f.uploadedBy) === yo || escribibles.has(idDe(f.folder)),
-      puedeCarpeta: (c) => c.createdBy === yo,
-    };
-  };
-
   const contexto = async (req) => {
     const mapa = construirMapaCarpetas(await repo.listarCarpetas());
-    const alcance = alcanceDe(req, mapa);
+    const alcance = alcanceDeOrden(req, mapa);
     return { mapa, alcance };
   };
 
