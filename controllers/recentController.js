@@ -26,7 +26,7 @@ const listRecentForMe = async (req, res) => {
 
     const files = await File.find({ _id: { $in: fileIds } })
       .select(
-        "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status viewCount downloadCount createdAt updatedAt"
+        "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status viewCount downloadCount estante tipoMaterial tema createdAt updatedAt"
       )
       .populate("folder", "name")
       .populate("uploadedBy", "username email")
@@ -80,7 +80,7 @@ const listRecentUploads = async (req, res) => {
       .sort({ createdAt: -1 })
       .limit(limit)
       .select(
-        "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status viewCount downloadCount mimeType createdAt updatedAt"
+        "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status viewCount downloadCount mimeType estante tipoMaterial tema createdAt updatedAt"
       )
       .populate("folder", "name")
       .populate("uploadedBy", "username")

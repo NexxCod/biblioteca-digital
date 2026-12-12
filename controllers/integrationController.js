@@ -27,6 +27,10 @@ import {
   getAppSettings,
 } from "../utils/appSettingsService.js";
 import { logAudit } from "../utils/auditLog.js";
+import {
+  validarClasificacion,
+  camposDeCreacion,
+} from "../utils/clasificacion.js";
 
 // Roles que la integración puede asignar. "usuario" queda fuera a propósito:
 // es el estado "cuenta bloqueada" y PA solo activa cuentas.
@@ -287,7 +291,9 @@ const cleanupTempFile = async (filePath) => {
 };
 
 // POST /api/integration/files — multipart (campo "file") + body:
-// email (usuario actuante), folderPath, description?, role?, name?
+// email (usuario actuante), folderPath, description?, role?, name?,
+// estante?, tipoMaterial?, tema? (contrato de adopción: opcionales, validados
+// contra utils/clasificacion.js; uno inválido → 400 antes de subir nada).
 const uploadIntegrationFile = async (req, res) => {
   const tempFilePath = req.file?.path;
 
@@ -306,6 +312,11 @@ const uploadIntegrationFile = async (req, res) => {
         message:
           "folderPath inválido. Envía un JSON array de nombres ('[\"Seminarios\",\"Cuerpo\"]') o una ruta \"a/b\".",
       });
+    }
+
+    const clasificacion = validarClasificacion(req.body || {});
+    if (clasificacion.error) {
+      return res.status(400).json({ message: clasificacion.error });
     }
 
     // Whitelist dinámica: extensiones bloqueadas → 415 (defensa adicional al
@@ -373,6 +384,7 @@ const uploadIntegrationFile = async (req, res) => {
       uploadedBy: user._id,
       assignedGroup: null,
       status: "approved",
+      ...camposDeCreacion(clasificacion.cambios),
     });
 
     await logAudit({

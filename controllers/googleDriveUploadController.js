@@ -20,6 +20,14 @@ import { queueFileNotification } from "../utils/fileNotificationService.js";
 import { createManyNotifications } from "../utils/notificationService.js";
 import FolderSubscription from "../models/FolderSubscription.js";
 import { getAncestorFolderIds } from "../utils/folderPath.js";
+import {
+  validarClasificacion,
+  camposDeCreacion,
+} from "../utils/clasificacion.js";
+import {
+  carpetaDeEstante,
+  puedeSubirSinCarpeta,
+} from "../utils/carpetaDeEstante.js";
 
 const UPLOAD_TOKEN_TTL_SECONDS = 60 * 60; // 1h
 const UPLOAD_TOKEN_PURPOSE = "drive-upload";
@@ -133,6 +141,7 @@ const signUploadToken = ({
   assignedGroupId,
   initialStatus,
   notifyOnReady,
+  clasificacion,
 }) =>
   jwt.sign(
     {
@@ -142,6 +151,8 @@ const signUploadToken = ({
       assignedGroupId: assignedGroupId ? String(assignedGroupId) : null,
       initialStatus: initialStatus || "approved",
       notifyOnReady: Boolean(notifyOnReady),
+      // estante/tipoMaterial/tema validados al iniciar la sesión.
+      clasificacion: clasificacion || {},
     },
     process.env.JWT_SECRET,
     { expiresIn: UPLOAD_TOKEN_TTL_SECONDS }
@@ -184,16 +195,23 @@ const verifyUploadToken = (token, userId) => {
   return payload;
 };
 
+// Releer la clasificación del token (ya validada al iniciar la sesión; se
+// valida de nuevo por si el token es de una versión anterior).
+const clasificacionDelToken = (payload) => {
+  const { cambios, error } = validarClasificacion(payload?.clasificacion || {});
+  return error ? {} : cambios;
+};
+
 const createDriveUploadSession = async (req, res) => {
   const {
     filename,
     mimeType,
     size,
     description,
-    folderId,
     assignedGroupId,
     notifyOnReady,
   } = req.body;
+  let { folderId } = req.body;
 
   try {
     if (!filename || !mimeType || !size) {
@@ -202,12 +220,32 @@ const createDriveUploadSession = async (req, res) => {
       });
     }
 
-    const folder = await resolveFolder(folderId);
+    // Estante, tipo y tema (opcionales, validados; viajan en el token firmado).
+    const clasificacion = validarClasificacion(req.body);
+    if (clasificacion.error) {
+      return res.status(400).json({ message: clasificacion.error });
+    }
 
-    if (!userCanWriteFolder(req, folder)) {
-      return res.status(403).json({
-        message: "No tienes permiso para subir contenido a esta carpeta.",
-      });
+    if (!folderId && clasificacion.cambios.estante) {
+      // Subida sin carpeta: «Estantes/<rótulo>» (utils/carpetaDeEstante.js).
+      if (!puedeSubirSinCarpeta(req.user)) {
+        return res.status(403).json({
+          message: "No tienes permiso para subir contenido.",
+        });
+      }
+      const carpeta = await carpetaDeEstante(
+        clasificacion.cambios.estante,
+        req.user._id
+      );
+      folderId = String(carpeta._id);
+    } else {
+      const folder = await resolveFolder(folderId);
+
+      if (!userCanWriteFolder(req, folder)) {
+        return res.status(403).json({
+          message: "No tienes permiso para subir contenido a esta carpeta.",
+        });
+      }
     }
 
     const validatedGroupId = await resolveAssignedGroup(assignedGroupId);
@@ -291,6 +329,7 @@ const createDriveUploadSession = async (req, res) => {
       assignedGroupId: validatedGroupId,
       initialStatus,
       notifyOnReady: Boolean(notifyOnReady),
+      clasificacion: clasificacion.cambios,
     });
 
     res.status(200).json({
@@ -399,6 +438,7 @@ const finalizeDriveUpload = async (req, res) => {
       assignedGroup: validatedGroupId,
       status: initialStatus,
       notifyOnReady,
+      ...camposDeCreacion(clasificacionDelToken(tokenPayload)),
     });
 
     await logAudit({

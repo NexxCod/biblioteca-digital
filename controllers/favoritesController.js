@@ -8,7 +8,7 @@ const listMyFavorites = async (req, res) => {
       .populate({
         path: "favoriteFiles",
         select:
-          "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status viewCount downloadCount createdAt updatedAt",
+          "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status viewCount downloadCount estante tipoMaterial tema createdAt updatedAt",
         populate: [
           { path: "folder", select: "name" },
           { path: "uploadedBy", select: "username email" },

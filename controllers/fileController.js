@@ -22,6 +22,15 @@ import { queueFileNotification } from "../utils/fileNotificationService.js";
 import { createNotification, createManyNotifications } from "../utils/notificationService.js";
 import FolderSubscription from "../models/FolderSubscription.js";
 import { getAncestorFolderIds } from "../utils/folderPath.js";
+import {
+  validarClasificacion,
+  aplicarClasificacionManual,
+  camposDeCreacion,
+} from "../utils/clasificacion.js";
+import {
+  carpetaDeEstante,
+  puedeSubirSinCarpeta,
+} from "../utils/carpetaDeEstante.js";
 
 // Notifica in-app a quienes tienen suscripción a la carpeta o algún ancestro
 // con includeSubfolders=true.
@@ -252,7 +261,7 @@ const respondWithFileList = async ({
   const query = File.find(finalFilter)
     .sort(sortOptions)
     .select(
-      "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status rejectionReason viewCount downloadCount lastAccessedAt createdAt updatedAt"
+      "filename description fileType driveFileId secureUrl size folder tags uploadedBy assignedGroup status rejectionReason viewCount downloadCount lastAccessedAt estante tipoMaterial tema createdAt updatedAt"
     )
     .populate("folder", "name")
     .populate("uploadedBy", "username email")
@@ -292,28 +301,58 @@ const uploadFile = async (req, res) => {
     return res.status(400).json({ message: "No se proporcionó ningún archivo." });
   }
 
-  const { description, folderId, tags, assignedGroupId, notifyOnReady } =
-    req.body;
+  const { description, tags, assignedGroupId, notifyOnReady } = req.body;
+  let { folderId } = req.body;
 
-  if (!folderId || !mongoose.Types.ObjectId.isValid(folderId)) {
+  // Estante, tipo y tema (opcionales, validados).
+  const clasificacion = validarClasificacion(req.body);
+  if (clasificacion.error) {
     await cleanupUploadedTempFile(tempFilePath);
-    return res
-      .status(400)
-      .json({ message: "Se requiere especificar la carpeta (folderId)." });
+    return res.status(400).json({ message: clasificacion.error });
   }
 
-  const targetFolder = await Folder.findById(folderId).lean();
-  if (!targetFolder) {
-    await cleanupUploadedTempFile(tempFilePath);
-    return res
-      .status(404)
-      .json({ message: "La carpeta especificada no existe." });
-  }
-  if (!userCanWriteFolder(req, targetFolder)) {
-    await cleanupUploadedTempFile(tempFilePath);
-    return res
-      .status(403)
-      .json({ message: "No tienes permiso para subir contenido a esta carpeta." });
+  if (!folderId && clasificacion.cambios.estante) {
+    // Subida sin carpeta: cae en «Estantes/<rótulo>» (utils/carpetaDeEstante.js).
+    if (!puedeSubirSinCarpeta(req.user)) {
+      await cleanupUploadedTempFile(tempFilePath);
+      return res
+        .status(403)
+        .json({ message: "No tienes permiso para subir contenido." });
+    }
+    try {
+      const carpeta = await carpetaDeEstante(
+        clasificacion.cambios.estante,
+        req.user._id
+      );
+      folderId = String(carpeta._id);
+    } catch (error) {
+      console.error("Error resolviendo la carpeta del estante:", error);
+      await cleanupUploadedTempFile(tempFilePath);
+      return res
+        .status(500)
+        .json({ message: "No se pudo preparar la carpeta del estante." });
+    }
+  } else {
+    if (!folderId || !mongoose.Types.ObjectId.isValid(folderId)) {
+      await cleanupUploadedTempFile(tempFilePath);
+      return res.status(400).json({
+        message: "Se requiere especificar la carpeta (folderId) o el estante.",
+      });
+    }
+
+    const targetFolder = await Folder.findById(folderId).lean();
+    if (!targetFolder) {
+      await cleanupUploadedTempFile(tempFilePath);
+      return res
+        .status(404)
+        .json({ message: "La carpeta especificada no existe." });
+    }
+    if (!userCanWriteFolder(req, targetFolder)) {
+      await cleanupUploadedTempFile(tempFilePath);
+      return res
+        .status(403)
+        .json({ message: "No tienes permiso para subir contenido a esta carpeta." });
+    }
   }
 
   let validatedGroupId = null;
@@ -412,6 +451,7 @@ const uploadFile = async (req, res) => {
       assignedGroup: validatedGroupId,
       status: initialStatus,
       notifyOnReady: notifyOnReady === "true" || notifyOnReady === true,
+      ...camposDeCreacion(clasificacion.cambios),
     });
 
     await logAudit({
@@ -537,10 +577,18 @@ const getFilesByFolder = async (req, res) => {
 
 // --- Añadir enlace ---
 const addLink = async (req, res) => {
-  const { url, title, description, folderId, tags, assignedGroupId } = req.body;
+  const { url, title, description, tags, assignedGroupId } = req.body;
+  let { folderId } = req.body;
 
-  if (!url || !title || !folderId) {
-    return res.status(400).json({ message: "Se requiere URL, título y folderId." });
+  const clasificacion = validarClasificacion(req.body);
+  if (clasificacion.error) {
+    return res.status(400).json({ message: clasificacion.error });
+  }
+
+  if (!url || !title || (!folderId && !clasificacion.cambios.estante)) {
+    return res
+      .status(400)
+      .json({ message: "Se requiere URL, título y folderId (o estante)." });
   }
   try {
     new URL(url);
@@ -562,17 +610,38 @@ const addLink = async (req, res) => {
     validatedGroupId = assignedGroupId;
   }
 
-  if (!mongoose.Types.ObjectId.isValid(folderId)) {
-    return res.status(400).json({ message: "FolderId inválido." });
-  }
-  const folderExists = await Folder.findById(folderId).lean();
-  if (!folderExists) {
-    return res.status(404).json({ message: "La carpeta especificada no existe." });
-  }
-  if (!userCanWriteFolder(req, folderExists)) {
-    return res
-      .status(403)
-      .json({ message: "No tienes permiso para añadir enlaces a esta carpeta." });
+  if (!folderId) {
+    // Enlace sin carpeta: va a «Estantes/<rótulo>» (utils/carpetaDeEstante.js).
+    if (!puedeSubirSinCarpeta(req.user)) {
+      return res
+        .status(403)
+        .json({ message: "No tienes permiso para añadir enlaces." });
+    }
+    try {
+      const carpeta = await carpetaDeEstante(
+        clasificacion.cambios.estante,
+        req.user._id
+      );
+      folderId = String(carpeta._id);
+    } catch (error) {
+      console.error("Error resolviendo la carpeta del estante:", error);
+      return res
+        .status(500)
+        .json({ message: "No se pudo preparar la carpeta del estante." });
+    }
+  } else {
+    if (!mongoose.Types.ObjectId.isValid(folderId)) {
+      return res.status(400).json({ message: "FolderId inválido." });
+    }
+    const folderExists = await Folder.findById(folderId).lean();
+    if (!folderExists) {
+      return res.status(404).json({ message: "La carpeta especificada no existe." });
+    }
+    if (!userCanWriteFolder(req, folderExists)) {
+      return res
+        .status(403)
+        .json({ message: "No tienes permiso para añadir enlaces a esta carpeta." });
+    }
   }
 
   try {
@@ -610,6 +679,7 @@ const addLink = async (req, res) => {
       uploadedBy: req.user._id,
       assignedGroup: validatedGroupId,
       status: "approved", // los enlaces no pasan por aprobación
+      ...camposDeCreacion(clasificacion.cambios),
     });
 
     await logAudit({
@@ -698,6 +768,13 @@ const updateFile = async (req, res) => {
 
     if (filename) file.filename = filename;
     if (description !== undefined) file.description = description;
+
+    // Estante, tipo y tema: lo que pone una persona manda ("" o null limpia).
+    const clasificacion = validarClasificacion(req.body, { permitirLimpiar: true });
+    if (clasificacion.error) {
+      return res.status(400).json({ message: clasificacion.error });
+    }
+    aplicarClasificacionManual(file, clasificacion.cambios);
 
     if (tags !== undefined) {
       let tagIds = [];
