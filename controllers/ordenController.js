@@ -317,7 +317,10 @@ const crearOrden = ({ repo = repoMongo, log = console } = {}) => {
   // Sube un nivel el contenido de una carpeta: sus archivos y subcarpetas
   // pasan a la carpeta madre. No borra nada; la carpeta queda (vacía si todo
   // se movió) y se puede archivar después. Una subcarpeta cuyo nombre ya
-  // existe en la madre no se mueve (se informa como conflicto).
+  // existe en la madre no se mueve (se informa como conflicto). Si la carpeta
+  // y su madre tienen distinto grupo asignado no se sube nada: vaciar una
+  // carpeta del grupo G en una madre pública (o de otro grupo) expondría su
+  // contenido. La vista previa lo dice y la confirmación responde 409.
   const subirContenido = manejar(async (req, res) => {
     const r = await carpetaDeRuta(req, res);
     if (!r) return;
@@ -343,6 +346,10 @@ const crearOrden = ({ repo = repoMongo, log = console } = {}) => {
     const ruta = rutaDe(mapa, carpeta.id).join(" / ");
     const destino = { id: madre.id, ruta: rutaDe(mapa, madre.id).join(" / ") };
     const cambian = { archivos, subcarpetas: movibles.length };
+    const bloqueo =
+      (carpeta.assignedGroup || null) !== (madre.assignedGroup || null)
+        ? "La carpeta y su madre tienen distinto grupo asignado: subir el contenido cambiaría quién lo ve. Muévelo a mano si corresponde."
+        : null;
 
     if (req.body?.confirmar !== true) {
       return res.status(200).json({
@@ -352,7 +359,12 @@ const crearOrden = ({ repo = repoMongo, log = console } = {}) => {
         destino,
         cambian,
         conflictos,
+        puedeConfirmar: !bloqueo,
+        bloqueo,
       });
+    }
+    if (bloqueo) {
+      return res.status(409).json({ message: bloqueo, code: "GRUPOS_DISTINTOS" });
     }
 
     const movidos = await repo.moverArchivos(carpeta.id, madre.id);

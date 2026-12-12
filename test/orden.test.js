@@ -363,6 +363,38 @@ test('archivar: solo carpetas vacías, con vista previa; subir contenido mueve s
   }
 });
 
+test('subir contenido: si la carpeta y su madre tienen distinto grupo, no se mueve nada', async () => {
+  // Revisión independiente (main..f4f48b6), hallazgo 2: vaciar una carpeta
+  // del grupo G en una madre pública expondría su contenido.
+  const GRUPO_G = oid();
+  const publica = { _id: oid(), name: 'Cursos', parentFolder: null, createdBy: ADMIN._id, assignedGroup: null };
+  const delGrupo = { _id: oid(), name: 'Curso grupo G', parentFolder: publica._id, createdBy: ADMIN._id, assignedGroup: GRUPO_G };
+  const sub = { _id: oid(), name: 'Módulo', parentFolder: delGrupo._id, createdBy: ADMIN._id, assignedGroup: GRUPO_G };
+  const mismaMadre = { _id: oid(), name: 'Del grupo', parentFolder: null, createdBy: ADMIN._id, assignedGroup: GRUPO_G };
+  const mismaHija = { _id: oid(), name: 'Hija', parentFolder: mismaMadre._id, createdBy: ADMIN._id, assignedGroup: GRUPO_G };
+  const conteo = new Map([[String(delGrupo._id), 3], [String(mismaHija._id), 1]]);
+  const ctx = await montarOrden({ carpetas: [publica, delGrupo, sub, mismaMadre, mismaHija], conteo });
+  try {
+    const previa = await ctx.pedir('POST', `/carpetas/${delGrupo._id}/subir-contenido`, {});
+    assert.equal(previa.status, 200);
+    assert.equal(previa.body.puedeConfirmar, false);
+    assert.match(previa.body.bloqueo, /distinto grupo/);
+
+    const hecho = await ctx.pedir('POST', `/carpetas/${delGrupo._id}/subir-contenido`, { confirmar: true });
+    assert.equal(hecho.status, 409);
+    assert.equal(hecho.body.code, 'GRUPOS_DISTINTOS');
+    assert.deepEqual(ctx.escrituras, [], 'no se movió nada');
+    assert.deepEqual(ctx.auditoria, []);
+
+    // Mismo grupo: se puede.
+    const ok = await ctx.pedir('POST', `/carpetas/${mismaHija._id}/subir-contenido`, {});
+    assert.equal(ok.body.puedeConfirmar, true);
+    assert.equal(ok.body.bloqueo, null);
+  } finally {
+    await ctx.cerrar();
+  }
+});
+
 test('las rutas de Orden exigen sesión y rol docente o admin', async () => {
   const { default: router } = await import('../routes/ordenRoutes.js');
   const { protect, docenteOrAdmin } = await import('../middleware/authMiddleware.js');
