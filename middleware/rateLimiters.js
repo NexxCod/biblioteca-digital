@@ -90,6 +90,23 @@ const verifyEmailLimiter = rateLimit({
   ),
 });
 
+// Descarga en .zip: 10 cada 10 min por usuario (va después de `protect`).
+// Armar un zip lee muchos archivos de Drive; esto evita que una cuenta
+// sature el servidor pidiendo zips en bucle.
+const zipDownloadLimiter = rateLimit({
+  windowMs: 10 * 60 * 1000,
+  max: 10,
+  standardHeaders: true,
+  legacyHeaders: false,
+  keyGenerator: (req) =>
+    req.user?._id ? `user:${req.user._id}` : `ip:${ipKeyGenerator(req.ip)}`,
+  handler: buildHandler(
+    429,
+    "Demasiadas descargas .zip seguidas. Espera unos minutos e inténtalo nuevamente.",
+    "RATE_LIMITED_ZIP"
+  ),
+});
+
 export {
   loginLimiter,
   registerLimiter,
@@ -97,4 +114,5 @@ export {
   verifyEmailLimiter,
   magicLinkLimiter,
   magicLinkVerifyLimiter,
+  zipDownloadLimiter,
 };

@@ -27,6 +27,8 @@ import {
   replaceFileWithNewVersion,
 } from "../controllers/fileVersionController.js";
 import { listRecentForMe, listRecentUploads } from "../controllers/recentController.js";
+import { downloadFilesZip } from "../controllers/zipDownloadController.js";
+import { zipDownloadLimiter } from "../middleware/rateLimiters.js";
 
 const uploadTempDir = path.join(os.tmpdir(), "biblioteca-digital-uploads");
 fs.mkdirSync(uploadTempDir, { recursive: true });
@@ -146,6 +148,8 @@ router.patch("/:id/approve", protect, admin, approveFile);
 router.patch("/:id/reject", protect, admin, rejectFile);
 router.patch("/:id/move", protect, moveFile);
 router.post("/move-batch", protect, moveFilesBatch);
+// Descarga de varios archivos en un .zip (ver controllers/zipDownloadController.js).
+router.post("/zip", protect, zipDownloadLimiter, downloadFilesZip);
 
 router.put("/:id", protect, updateFile);
 router.delete("/:id", protect, deleteFile);

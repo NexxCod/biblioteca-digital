@@ -39,6 +39,37 @@ const userCanAccessFile = (req, file) => {
 
 const DEDUP_WINDOW_MS = 60 * 60 * 1000;
 
+// Anota un acceso (FileAccessLog + contadores del archivo). Lo usan la
+// descarga individual (POST /api/files/:id/access) y la descarga en .zip
+// (POST /api/files/zip), para que ambas cuenten igual: un registro por
+// usuario, archivo y acción cada hora; lastAccessedAt siempre se actualiza.
+const recordFileAccess = async ({ fileId, userId, action }) => {
+  const since = new Date(Date.now() - DEDUP_WINDOW_MS);
+  const existing = await FileAccessLog.findOne({
+    file: fileId,
+    user: userId,
+    action,
+    createdAt: { $gte: since },
+  }).lean();
+
+  const updates = { lastAccessedAt: new Date() };
+  const isDownload = action === "download";
+  const isView = action === "view" || action === "preview" || action === "open_link";
+
+  if (!existing) {
+    await FileAccessLog.create({ file: fileId, user: userId, action });
+    if (isView) updates.$inc = { ...(updates.$inc || {}), viewCount: 1 };
+    if (isDownload)
+      updates.$inc = { ...(updates.$inc || {}), downloadCount: 1 };
+  }
+
+  // separamos lastAccessedAt para que siempre se actualice
+  const { $inc, ...rest } = updates;
+  const setFilter = { $set: rest };
+  if ($inc) setFilter.$inc = $inc;
+  await File.updateOne({ _id: fileId }, setFilter);
+};
+
 // POST /api/files/:id/access  body: { action }
 const trackFileAccess = async (req, res) => {
   const { id } = req.params;
@@ -62,30 +93,7 @@ const trackFileAccess = async (req, res) => {
         .json({ message: "Sin permiso para acceder a este archivo." });
     }
 
-    const since = new Date(Date.now() - DEDUP_WINDOW_MS);
-    const existing = await FileAccessLog.findOne({
-      file: id,
-      user: req.user._id,
-      action,
-      createdAt: { $gte: since },
-    }).lean();
-
-    const updates = { lastAccessedAt: new Date() };
-    const isDownload = action === "download";
-    const isView = action === "view" || action === "preview" || action === "open_link";
-
-    if (!existing) {
-      await FileAccessLog.create({ file: id, user: req.user._id, action });
-      if (isView) updates.$inc = { ...(updates.$inc || {}), viewCount: 1 };
-      if (isDownload)
-        updates.$inc = { ...(updates.$inc || {}), downloadCount: 1 };
-    }
-
-    // separamos lastAccessedAt para que siempre se actualice
-    const { $inc, ...rest } = updates;
-    const setFilter = { $set: rest };
-    if ($inc) setFilter.$inc = $inc;
-    await File.updateOne({ _id: id }, setFilter);
+    await recordFileAccess({ fileId: id, userId: req.user._id, action });
 
     res.status(204).send();
   } catch (error) {
@@ -275,4 +283,10 @@ const getStatsOverview = async (_req, res) => {
   }
 };
 
-export { trackFileAccess, listAccessLog, getStatsOverview };
+export {
+  trackFileAccess,
+  listAccessLog,
+  getStatsOverview,
+  userCanAccessFile,
+  recordFileAccess,
+};
