@@ -1,3 +1,5 @@
+import { rutaInternaSegura } from "./rutaInterna.js";
+
 class EmailServiceConfigError extends Error {
   constructor(message) {
     super(message);
@@ -92,8 +94,17 @@ export const sendVerificationEmail = async (userEmail, token) => {
   return sendEmail(userEmail, subject, htmlContent);
 };
 
-export const sendLoginLinkEmail = async (userEmail, token) => {
-  const loginLink = `${process.env.FRONTEND_URL}/magic-link/${token}`;
+// Enlace del correo de acceso. Con `redirect` (una ruta interna ya validada
+// con utils/rutaInterna.js) la página /magic-link vuelve ahí tras entrar; se
+// valida otra vez aquí por si alguien llama sin pasar por el controlador.
+export const enlaceDeAcceso = (token, redirect = null) => {
+  const base = `${process.env.FRONTEND_URL}/magic-link/${token}`;
+  const vuelta = rutaInternaSegura(redirect);
+  return vuelta ? `${base}?redirect=${encodeURIComponent(vuelta)}` : base;
+};
+
+export const sendLoginLinkEmail = async (userEmail, token, redirect = null) => {
+  const loginLink = enlaceDeAcceso(token, redirect);
   const subject = "Tu enlace de acceso a la Biblioteca Digital";
   const htmlContent = `
     <p>Hola,</p>

@@ -11,6 +11,7 @@ import {
   sendLoginLinkEmail,
   EmailServiceConfigError,
 } from "../utils/emailService.js";
+import { rutaInternaSegura } from "../utils/rutaInterna.js";
 
 // Función auxiliar para generar el token JWT
 const generateToken = (userId) => {
@@ -530,6 +531,20 @@ const requestLoginLink = async (req, res) => {
   }
   const { email } = req.body;
 
+  // Vuelta tras entrar (p. ej. el archivo compartido que se quiso abrir):
+  // solo una ruta interna (utils/rutaInterna.js), nunca otro sitio. Se valida
+  // antes de buscar la cuenta, así la respuesta no dice si el correo existe.
+  let redirect = null;
+  if (req.body.redirect !== undefined && req.body.redirect !== null && req.body.redirect !== "") {
+    redirect = rutaInternaSegura(req.body.redirect);
+    if (!redirect) {
+      return res.status(400).json({
+        message: "La ruta de vuelta no es válida.",
+        code: "REDIRECT_INVALIDO",
+      });
+    }
+  }
+
   try {
     const user = await User.findOne({ email: email.toLowerCase().trim() });
 
@@ -541,7 +556,7 @@ const requestLoginLink = async (req, res) => {
       await user.save({ validateBeforeSave: false });
 
       try {
-        await sendLoginLinkEmail(user.email, loginToken);
+        await sendLoginLinkEmail(user.email, loginToken, redirect);
         console.log(`Enlace de acceso enviado a ${user.email}`);
       } catch (emailError) {
         if (isEmailServiceConfigError(emailError)) {
