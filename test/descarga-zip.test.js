@@ -337,3 +337,60 @@ test('sin enlaces ni omitidos no hay LEEME.txt', async () => {
     await ctx.cerrar();
   }
 });
+
+test('si el cliente corta a mitad, la descarga termina (no queda colgada esperando la entrada)', async () => {
+  // Revisión independiente (main..f4f48b6), hallazgo 6: al cortar, destroy()
+  // cerraba la fuente sin error; la promesa que esperaba 'entry' o 'error'
+  // no se cumplía nunca y la petición quedaba colgada en memoria.
+  const { PassThrough } = await import('node:stream');
+  const f1 = archivo({ filename: 'grande.pdf' });
+  const f2 = archivo({ filename: 'otro.pdf' });
+  const fuentes = [];
+  const accesos = [];
+  const handler = crearDescargaZip({
+    buscarArchivos: async () => [f1, f2],
+    abrirContenido: async () => {
+      // Manda un trozo y nunca termina (como Drive con el cliente ya ido).
+      const p = new PassThrough();
+      p.write(Buffer.alloc(64 * 1024, 1));
+      fuentes.push(p);
+      return p;
+    },
+    registrarAcceso: async (a) => { accesos.push(a); },
+    log: { error() {}, warn() {} },
+  });
+  let terminar;
+  const terminado = new Promise((r) => { terminar = r; });
+  const app = express();
+  app.use(express.json());
+  app.use((req, _res, next) => { req.user = RESIDENTE; req.userGroupIds = RESIDENTE.groups.map(String); next(); });
+  app.post('/zip', async (req, res) => {
+    await handler(req, res);
+    terminar('listo');
+  });
+  const server = app.listen(0, '127.0.0.1');
+  await new Promise((r) => server.once('listening', r));
+  try {
+    const control = new AbortController();
+    const r = await fetch(`http://127.0.0.1:${server.address().port}/zip`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ ids: [String(f1._id), String(f2._id)] }),
+      signal: control.signal,
+    });
+    const lector = r.body.getReader();
+    await lector.read(); // llegó algo del .zip
+    control.abort();
+    const resultado = await Promise.race([
+      terminado,
+      new Promise((r2) => setTimeout(() => r2('colgada'), 3000)),
+    ]);
+    assert.equal(resultado, 'listo', 'el manejador debe terminar tras el corte');
+    assert.equal(fuentes.length, 1, 'no se abre el siguiente archivo tras el corte');
+    assert.ok(fuentes[0].destroyed, 'la fuente se cierra');
+    assert.deepEqual(accesos, [], 'una descarga cortada no se anota');
+  } finally {
+    server.closeAllConnections?.();
+    await new Promise((r) => server.close(r));
+  }
+});

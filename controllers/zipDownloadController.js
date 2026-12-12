@@ -287,11 +287,21 @@ const crearDescargaZip = ({
     const archive = archiver("zip", { store: true });
     let cortado = false;
     let fuenteActual = null;
+    // Se cumple al cortar. Toda espera (cada entrada, finalize) compite con
+    // ella: si el cliente corta, `destroy()` cierra la fuente SIN error y ni
+    // 'entry' ni 'error' llegarían nunca; sin esto la petición quedaba
+    // colgada en memoria.
+    let avisarCorte;
+    const corte = new Promise((resolve) => {
+      avisarCorte = resolve;
+    });
+    const hastaElCorte = (promesa) => Promise.race([promesa, corte]);
 
     const cortar = (motivo) => {
       if (cortado) return;
       cortado = true;
       if (motivo) log.error("Descarga .zip cortada:", motivo);
+      avisarCorte();
       fuenteActual?.destroy?.();
       archive.abort();
       res.destroy();
@@ -325,16 +335,19 @@ const crearDescargaZip = ({
       }
       fuenteActual = origen;
       try {
-        await new Promise((resolve, reject) => {
-          const contador = contadorDeBytes(estado, limiteReal);
-          origen.once("error", reject);
-          contador.once("error", reject);
-          archive.once("entry", resolve);
-          archive.append(origen.pipe(contador), { name: nombre });
-        });
+        await hastaElCorte(
+          new Promise((resolve, reject) => {
+            const contador = contadorDeBytes(estado, limiteReal);
+            origen.once("error", reject);
+            contador.once("error", reject);
+            archive.once("entry", resolve);
+            archive.append(origen.pipe(contador), { name: nombre });
+          })
+        );
       } catch (error) {
         return cortar(error);
       }
+      if (cortado) return;
       fuenteActual = null;
       incluidos.push(file);
     }
@@ -348,7 +361,7 @@ const crearDescargaZip = ({
     }
 
     try {
-      await archive.finalize();
+      await hastaElCorte(archive.finalize());
     } catch (error) {
       return cortar(error);
     }
