@@ -91,8 +91,17 @@ const repoMongo = {
         { $set: { archivedAt: null, archivedBy: null } }
       )
     ).modifiedCount > 0,
-  moverArchivos: async (desde, hacia) =>
-    (await File.updateMany({ folder: desde }, { $set: { folder: hacia } })).modifiedCount,
+  idsDeArchivosEn: async (folderId) =>
+    (await File.find({ folder: folderId }).select("_id").lean()).map((f) => f._id),
+  // Mueve SOLO los ids listados (los que quedaron en la auditoría) y solo si
+  // siguen en la carpeta de origen.
+  moverArchivos: async (ids, desde, hacia) =>
+    (
+      await File.updateMany(
+        { _id: { $in: ids }, folder: desde },
+        { $set: { folder: hacia } }
+      )
+    ).modifiedCount,
   moverCarpeta: (id, nuevoPadre) =>
     Folder.updateOne({ _id: id }, { $set: { parentFolder: nuevoPadre } }),
   auditar: (entrada) => logAudit(entrada),
@@ -367,25 +376,43 @@ const crearOrden = ({ repo = repoMongo, log = console } = {}) => {
       return res.status(409).json({ message: bloqueo, code: "GRUPOS_DISTINTOS" });
     }
 
-    const movidos = await repo.moverArchivos(carpeta.id, madre.id);
-    for (const sub of movibles) {
-      await repo.moverCarpeta(sub.id, madre.id);
+    // Los ids de lo que se mueve se fijan ANTES de mover y la auditoría va en
+    // `finally`: si algo falla a mitad, queda registrado qué se movió y qué
+    // no (resultado «parcial»), con origen y destino, para poder deshacerlo.
+    const idsArchivos = ((await repo.idsDeArchivosEn(carpeta.id)) || []).map(String);
+    const hecho = { archivos: 0, subcarpetas: [] };
+    let fallo = null;
+    try {
+      hecho.archivos = await repo.moverArchivos(idsArchivos, carpeta.id, madre.id);
+      for (const sub of movibles) {
+        await repo.moverCarpeta(sub.id, madre.id);
+        hecho.subcarpetas.push(sub.id);
+      }
+    } catch (error) {
+      fallo = error;
+      throw error;
+    } finally {
+      await repo.auditar({
+        req,
+        action: "flatten_folder",
+        targetType: "folder",
+        targetId: carpeta.id,
+        targetName: carpeta.nombre,
+        metadata: {
+          origen: "orden",
+          ruta,
+          desde: carpeta.id,
+          destino: destino.id,
+          archivos: idsArchivos,
+          subcarpetas: movibles.map((c) => c.id),
+          conflictos: conflictos.map((c) => c.id),
+          resultado: fallo ? "parcial" : "completo",
+          movidos: { archivos: hecho.archivos, subcarpetas: hecho.subcarpetas },
+          ...(fallo ? { error: String(fallo?.message || fallo).slice(0, 300) } : {}),
+        },
+      });
     }
-    await repo.auditar({
-      req,
-      action: "flatten_folder",
-      targetType: "folder",
-      targetId: carpeta.id,
-      targetName: carpeta.nombre,
-      metadata: {
-        origen: "orden",
-        ruta,
-        destino: destino.id,
-        archivos: movidos,
-        subcarpetas: movibles.map((c) => c.id),
-        conflictos: conflictos.map((c) => c.id),
-      },
-    });
+    const movidos = hecho.archivos;
     res.status(200).json({
       vistaPrevia: false,
       carpeta: { id: carpeta.id, ruta },

@@ -171,7 +171,7 @@ const ADMIN = { _id: oid(), role: 'admin', groups: [] };
 const GRUPO = oid();
 const DOCENTE = { _id: oid(), role: 'docente', groups: [GRUPO] };
 
-const montarOrden = async ({ usuario = ADMIN, carpetas = [], archivos = [], conteo = new Map() } = {}) => {
+const montarOrden = async ({ usuario = ADMIN, carpetas = [], archivos = [], conteo = new Map(), fallaMoverCarpeta = null } = {}) => {
   const escrituras = [];
   const auditoria = [];
   const repo = {
@@ -190,8 +190,12 @@ const montarOrden = async ({ usuario = ADMIN, carpetas = [], archivos = [], cont
     marcarOrigen: async (id) => escrituras.push(['origen', id]),
     archivarCarpeta: async (id) => { escrituras.push(['archivar', id]); return true; },
     desarchivarCarpeta: async (id) => { escrituras.push(['desarchivar', id]); return true; },
-    moverArchivos: async (desde, hacia) => { escrituras.push(['moverArchivos', desde, hacia]); return conteo.get(desde) || 0; },
-    moverCarpeta: async (id, padre) => escrituras.push(['moverCarpeta', id, padre]),
+    idsDeArchivosEn: async (id) => archivos.filter((f) => String(f.folder) === String(id)).map((f) => f._id),
+    moverArchivos: async (ids, desde, hacia) => { escrituras.push(['moverArchivos', desde, hacia, ids.length]); return ids.length; },
+    moverCarpeta: async (id, padre) => {
+      if (fallaMoverCarpeta === id) throw new Error('se cayó la base');
+      escrituras.push(['moverCarpeta', id, padre]);
+    },
     auditar: async (e) => auditoria.push({ ...e, req: undefined }),
   };
   const orden = crearOrden({ repo, log: { error() {} } });
@@ -329,7 +333,8 @@ test('archivar: solo carpetas vacías, con vista previa; subir contenido mueve s
   const sub1 = { _id: oid(), name: 'Módulo 1', parentFolder: llena._id, createdBy: ADMIN._id };
   const sub2 = { _id: oid(), name: 'vacía', parentFolder: llena._id, createdBy: ADMIN._id };
   const conteo = new Map([[String(llena._id), 2]]);
-  const ctx = await montarOrden({ carpetas: [raiz, vacia, llena, sub1, sub2], conteo });
+  const enLlena = [{ _id: oid(), filename: 'a.pdf', folder: llena._id }, { _id: oid(), filename: 'b.pdf', folder: llena._id }];
+  const ctx = await montarOrden({ carpetas: [raiz, vacia, llena, sub1, sub2], conteo, archivos: enLlena });
   try {
     const noVacia = await ctx.pedir('POST', `/carpetas/${llena._id}/archivar`, { confirmar: true });
     assert.equal(noVacia.status, 409);
@@ -351,7 +356,7 @@ test('archivar: solo carpetas vacías, con vista previa; subir contenido mueve s
     const sh = await ctx.pedir('POST', `/carpetas/${llena._id}/subir-contenido`, { confirmar: true });
     assert.deepEqual(sh.body.movidos, { archivos: 2, subcarpetas: 1 });
     assert.deepEqual(ctx.escrituras.slice(1), [
-      ['moverArchivos', String(llena._id), String(raiz._id)],
+      ['moverArchivos', String(llena._id), String(raiz._id), 2],
       ['moverCarpeta', String(sub1._id), String(raiz._id)],
     ]);
     assert.ok(!ctx.escrituras.some((e) => /borrar|eliminar|delete/i.test(e[0])));
@@ -390,6 +395,38 @@ test('subir contenido: si la carpeta y su madre tienen distinto grupo, no se mue
     const ok = await ctx.pedir('POST', `/carpetas/${mismaHija._id}/subir-contenido`, {});
     assert.equal(ok.body.puedeConfirmar, true);
     assert.equal(ok.body.bloqueo, null);
+  } finally {
+    await ctx.cerrar();
+  }
+});
+
+test('subir contenido: la auditoría guarda los ids, origen y destino, también si falla a mitad', async () => {
+  // Revisión independiente (main..f4f48b6), hallazgo 3: AuditLog guardaba
+  // solo la cantidad movida y, si moverCarpeta fallaba a mitad, no quedaba
+  // auditoría.
+  const raiz = { _id: oid(), name: 'Cursos', parentFolder: null, createdBy: ADMIN._id };
+  const llena = { _id: oid(), name: 'Curso TC', parentFolder: raiz._id, createdBy: ADMIN._id };
+  const s1 = { _id: oid(), name: 'Módulo 1', parentFolder: llena._id, createdBy: ADMIN._id };
+  const s2 = { _id: oid(), name: 'Módulo 2', parentFolder: llena._id, createdBy: ADMIN._id };
+  const enLlena = [{ _id: oid(), filename: 'a.pdf', folder: llena._id }, { _id: oid(), filename: 'b.pdf', folder: llena._id }];
+  const ctx = await montarOrden({
+    carpetas: [raiz, llena, s1, s2],
+    archivos: enLlena,
+    fallaMoverCarpeta: String(s2._id),
+  });
+  try {
+    const r = await ctx.pedir('POST', `/carpetas/${llena._id}/subir-contenido`, { confirmar: true });
+    assert.equal(r.status, 500);
+    assert.equal(ctx.auditoria.length, 1, 'la auditoría queda aunque falle');
+    const [a] = ctx.auditoria;
+    assert.equal(a.action, 'flatten_folder');
+    assert.equal(a.metadata.desde, String(llena._id));
+    assert.equal(a.metadata.destino, String(raiz._id));
+    assert.deepEqual(a.metadata.archivos.sort(), enLlena.map((f) => String(f._id)).sort());
+    assert.deepEqual(a.metadata.subcarpetas.sort(), [String(s1._id), String(s2._id)].sort());
+    assert.equal(a.metadata.resultado, 'parcial');
+    assert.deepEqual(a.metadata.movidos, { archivos: 2, subcarpetas: [String(s1._id)] });
+    assert.match(a.metadata.error, /se cayó la base/);
   } finally {
     await ctx.cerrar();
   }
