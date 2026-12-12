@@ -5,7 +5,7 @@ import CreateFolderForm from '../CreateFolderForm'; // Para editar carpetas
 import EditFileForm from '../EditFileForm';       // Para editar archivos/enlaces
 import folderService from '../../services/folderService';
 import fileService from '../../services/fileService';
-import { olvidarArchivosVisibles } from '../../hooks/useArchivosVisibles';
+import { olvidarConteosPorEstante } from '../../hooks/useConteosPorEstante';
 
 function EditItemModal({ isOpen, onClose, itemToEdit, groupsToShow, onItemUpdated }) {
   const [formData, setFormData] = useState({});
@@ -82,7 +82,7 @@ function EditItemModal({ isOpen, onClose, itemToEdit, groupsToShow, onItemUpdate
         }
         await fileService.updateFile(itemToEdit._id, fileUpdateData);
       }
-      olvidarArchivosVisibles(); // los conteos por estante cambian
+      olvidarConteosPorEstante(); // los conteos por estante cambian
       onItemUpdated(); // Callback para refrescar
       onClose();       // Cerrar modal
     } catch (err) {

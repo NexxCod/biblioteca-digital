@@ -1,11 +1,10 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import Modal from "../Modal";
 import Icono from "../Icono";
 import fileService from "../../services/fileService";
-import folderService from "../../services/folderService";
 import driveUploadService from "../../services/driveUploadService";
 import appSettingsService from "../../services/appSettingsService";
-import { olvidarArchivosVisibles } from "../../hooks/useArchivosVisibles";
+import { olvidarConteosPorEstante } from "../../hooks/useConteosPorEstante";
 import {
   ESTANTES,
   TIPOS_MATERIAL,
@@ -13,8 +12,6 @@ import {
   esEstante,
   esTipoMaterial,
   rotuloTipoMaterial,
-  sugerirEstante,
-  sugerirTipoMaterial,
 } from "../../utils/clasificacion";
 
 const STATUS = {
@@ -113,8 +110,12 @@ function UploadFileModal({
   // Estante elegido por la persona (null = el puesto de antes o el propuesto).
   const [estanteElegido, setEstanteElegido] = useState(null);
   const [tema, setTema] = useState(temaInicial || "");
-  // Nombres de la carpeta destino y sus madres (raíz → carpeta), para proponer.
-  const [carpetas, setCarpetas] = useState([]);
+  // Estante y tipo propuestos por el backend para cada archivo de la cola
+  // (POST /api/files/sugerencia, el mismo sugeridor del panel «Orden»):
+  // { [itemId]: { estante, tipoMaterial, motivo: { estante, tipoMaterial } } }.
+  // Si la petición falla no hay propuesta: la persona elige.
+  const [sugerencias, setSugerencias] = useState({});
+  const pedidas = useRef(new Set());
   const [settings, setSettings] = useState({
     directUploadThresholdMb: DEFAULT_DIRECT_UPLOAD_THRESHOLD_MB,
     maxFileSizeMb: 1024,
@@ -164,44 +165,54 @@ function UploadFileModal({
     };
   }, [isOpen, initialFiles, temaInicial]);
 
+  // Al abrir o cambiar de carpeta, las propuestas se piden de nuevo.
   useEffect(() => {
-    if (!isOpen || !targetFolderId) {
-      setCarpetas([]);
-      return undefined;
-    }
-    let cancelled = false;
-    folderService
-      .getBreadcrumbs(targetFolderId)
-      .then((ruta) => {
-        if (!cancelled) setCarpetas((ruta || []).map((c) => c.name).filter(Boolean));
-      })
-      .catch(() => {
-        if (!cancelled) setCarpetas([]);
-      });
-    return () => {
-      cancelled = true;
-    };
+    pedidas.current = new Set();
+    setSugerencias({});
   }, [isOpen, targetFolderId]);
 
-  // Lo propuesto: el estante sale de la carpeta (o del nombre del primer
-  // archivo), el tipo de cada archivo de su nombre y extensión. Con la misma
-  // tabla que el panel «Orden» del backend; la persona lo cambia con un toque.
-  const primerArchivo = queue.find((it) => it.status === STATUS.PENDING)?.file?.name || "";
-  const estanteSugerido = useMemo(
-    () => (esEstante(estanteInicial) ? null : sugerirEstante({ filename: primerArchivo, carpetas })),
-    [estanteInicial, primerArchivo, carpetas]
-  );
+  useEffect(() => {
+    if (!isOpen) return;
+    for (const it of queue) {
+      if (it.status !== STATUS.PENDING || pedidas.current.has(it.id)) continue;
+      pedidas.current.add(it.id);
+      const destino = pedidas.current;
+      fileService
+        .sugerirClasificacion({
+          nombre: it.file.name,
+          mime: it.file.type,
+          carpetaId: targetFolderId || undefined,
+        })
+        .then((s) => {
+          if (pedidas.current === destino) setSugerencias((prev) => ({ ...prev, [it.id]: s }));
+        })
+        .catch(() => {
+          if (pedidas.current === destino) setSugerencias((prev) => ({ ...prev, [it.id]: null }));
+        });
+    }
+  }, [isOpen, queue, targetFolderId]);
+
+  // Lo propuesto (por el backend): el estante sale de la carpeta (o del
+  // nombre del primer archivo), el tipo de cada archivo de su nombre y
+  // extensión. La persona lo cambia con un toque.
+  const primerPendiente = queue.find((it) => it.status === STATUS.PENDING) || null;
+  const sugerenciaPrimero = primerPendiente ? sugerencias[primerPendiente.id] : null;
+  const estanteSugerido =
+    esEstante(estanteInicial) || !esEstante(sugerenciaPrimero?.estante)
+      ? null
+      : { valor: sugerenciaPrimero.estante, motivo: sugerenciaPrimero.motivo?.estante || "" };
   const estante =
     estanteElegido ?? (esEstante(estanteInicial) ? estanteInicial : estanteSugerido?.valor || "");
   const tipoDe = (item) => {
     if (item.tipoElegido !== null && item.tipoElegido !== undefined) return item.tipoElegido;
     if (esTipoMaterial(tipoInicial)) return tipoInicial;
-    return sugerirTipoMaterial({ filename: item.file.name, carpetas })?.valor || "";
+    const propuesto = sugerencias[item.id]?.tipoMaterial;
+    return esTipoMaterial(propuesto) ? propuesto : "";
   };
   const motivoTipo = (item) => {
     if (item.tipoElegido !== null && item.tipoElegido !== undefined) return "";
     if (esTipoMaterial(tipoInicial)) return "";
-    return sugerirTipoMaterial({ filename: item.file.name, carpetas })?.motivo || "";
+    return sugerencias[item.id]?.motivo?.tipoMaterial || "";
   };
   const pendientes = queue.filter((it) => it.status === STATUS.PENDING);
   const tiposPendientes = new Set(pendientes.map(tipoDe));
@@ -462,7 +473,7 @@ function UploadFileModal({
     );
 
     setIsProcessing(false);
-    if (anyOk) olvidarArchivosVisibles();
+    if (anyOk) olvidarConteosPorEstante();
     if (anyOk && onFileUploaded) onFileUploaded();
   };
 

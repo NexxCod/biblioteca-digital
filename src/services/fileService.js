@@ -211,18 +211,43 @@ const getFile = async (fileId) => {
   return r.data;
 };
 
-// Todo lo visible para esta cuenta, sin paginar (GET /files sin carpeta ni
-// página). Lo usan el inicio por estantes y cada estante: el backend todavía
-// no filtra ni cuenta por estante o tipo, así que se agrupa aquí. Igual se
-// mandan `estante` y `tipoMaterial`, por si el backend aprende a filtrar.
-const listVisibleFiles = async (params = {}) => {
-  const data = await listFiles(null, params);
-  return Array.isArray(data) ? data : data?.items || [];
+// Conteos por estante y tipo, en el servidor (GET /files/estantes):
+// { total, sinEstante, estantes: [{ clave, rotulo, archivos, porTipo }],
+//   porOrdenar? } — porOrdenar solo llega para admin y docente.
+const conteosPorEstante = async () => (await api.get("/files/estantes")).data;
+
+// El material de un estante, filtrado y paginado en el servidor
+// (GET /files?estante=&tipoMaterial=|sinTipo=1&search=&page=&limit=).
+// Devuelve { items, pagination }.
+const listarEstante = async ({ estante, tipoMaterial, sinTipo, search, page = 1, limit = 48 } = {}) => {
+  const data = await listFiles(null, {
+    estante,
+    tipoMaterial: sinTipo ? undefined : tipoMaterial,
+    sinTipo: sinTipo ? "1" : undefined,
+    search,
+    page,
+    limit,
+  });
+  return { items: data?.items || [], pagination: data?.pagination || null };
 };
+
+// Estante y tipo propuestos para un archivo que todavía no se sube
+// (POST /files/sugerencia, con el sugeridor del backend). Devuelve
+// { estante, tipoMaterial, motivo: { estante, tipoMaterial } }.
+const sugerirClasificacion = async ({ nombre, mime, carpetaId } = {}) =>
+  (
+    await api.post("/files/sugerencia", {
+      nombre,
+      mime: mime || undefined,
+      carpetaId: carpetaId || undefined,
+    })
+  ).data;
 
 const fileService = {
   getFile,
-  listVisibleFiles,
+  conteosPorEstante,
+  listarEstante,
+  sugerirClasificacion,
   downloadZip,
   listFiles,
   uploadFile,

@@ -10,7 +10,7 @@ import EditItemModal from "../components/Modals/EditItemModal";
 import ordenService from "../services/ordenService";
 import fileService from "../services/fileService";
 import groupService from "../services/groupService";
-import { olvidarArchivosVisibles } from "../hooks/useArchivosVisibles";
+import { olvidarConteosPorEstante } from "../hooks/useConteosPorEstante";
 import { ESTANTES, TIPOS_MATERIAL, rotuloEstante, rotuloTipoMaterial } from "../utils/clasificacion";
 import { formatearTamano } from "../utils/tipoDeArchivo";
 
@@ -239,7 +239,7 @@ function PestanaClasificar({ alCambiarTotal }) {
       const r = await ordenService.clasificar(vistaPrevia.cambios, { confirmar: true });
       const n = r?.aplicados?.archivos || 0;
       toast.success(n ? `Listo: ${contar(n, "archivo ordenado", "archivos ordenados")}.` : "No cambió nada.");
-      olvidarArchivosVisibles();
+      olvidarConteosPorEstante();
       setVistaPrevia(null);
       await cargar();
       alCambiarTotal?.();
@@ -552,7 +552,7 @@ function PestanaCarpetas() {
         await ordenService.desarchivarCarpeta(carpeta.id);
         toast.success("La carpeta vuelve a aparecer en las colecciones.");
       }
-      olvidarArchivosVisibles();
+      olvidarConteosPorEstante();
       setDialogo(null);
       await cargar();
     } catch (err) {

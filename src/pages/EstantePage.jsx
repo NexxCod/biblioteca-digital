@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import PaginaBiblioteca from "../components/PaginaBiblioteca";
@@ -11,18 +11,19 @@ import EditItemModal from "../components/Modals/EditItemModal";
 import ConfirmDeleteModal from "../components/Modals/ConfirmDeleteModal";
 import UploadFileModal from "../components/Modals/UploadFileModal";
 import Icono from "../components/Icono";
-import useArchivosVisibles from "../hooks/useArchivosVisibles";
+import useConteosPorEstante from "../hooks/useConteosPorEstante";
 import useFavorites from "../hooks/useFavorites";
 import usePersistedState from "../hooks/usePersistedState";
 import groupService from "../services/groupService";
+import fileService from "../services/fileService";
 import {
   ESTANTES,
   TIPOS_MATERIAL,
   ROLES_QUE_SUBEN,
-  normalizarTexto,
 } from "../utils/clasificacion";
 
 const POR_PAGINA = 48;
+const ESPERA_FILTRO_MS = 300;
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
 
 /**
@@ -30,17 +31,32 @@ const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
  * Protocolo, Guía, Caso, Video, Otro. El tipo elegido queda en la dirección
  * (?tipo=paper) para poder compartir «los papers de Neuro». «Subir aquí»
  * abre la subida con este estante (y el tipo elegido) ya puestos.
+ * Los conteos de los chips y la lista (filtrada, buscada y paginada) salen
+ * del servidor, con la misma regla de permisos que la descarga.
  */
 function EstantePage() {
   const { clave } = useParams();
   const [params, setParams] = useSearchParams();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { archivos, cargando, error, recargar } = useArchivosVisibles();
+  const {
+    conteos,
+    cargando: cargandoConteos,
+    error: errorConteos,
+    recargar: recargarConteos,
+  } = useConteosPorEstante();
   const { favoriteIds, toggle: toggleFavorite } = useFavorites(Boolean(user));
   const [viewMode, setViewMode] = usePersistedState("library:viewMode", "grid");
   const [filtro, setFiltro] = useState("");
-  const [mostrar, setMostrar] = useState(POR_PAGINA);
+  const [filtroAplicado, setFiltroAplicado] = useState("");
+  const [archivos, setArchivos] = useState([]);
+  const [paginacion, setPaginacion] = useState(null);
+  const [cargandoLista, setCargandoLista] = useState(true);
+  const [cargandoMas, setCargandoMas] = useState(false);
+  const [errorLista, setErrorLista] = useState("");
+  // Solo la última petición pinta: un cambio rápido de tipo o de filtro no
+  // deja que una respuesta vieja pise a la nueva.
+  const pedido = useRef(0);
   const [previewFile, setPreviewFile] = useState(null);
   const [commentsFile, setCommentsFile] = useState(null);
   const [versionsFile, setVersionsFile] = useState(null);
@@ -63,39 +79,60 @@ function EstantePage() {
     }
   }, [user]);
 
-  const delEstante = useMemo(
-    () => archivos.filter((f) => f.estante === clave),
-    [archivos, clave]
+  // El filtro de texto se manda al servidor cuando se deja de escribir.
+  useEffect(() => {
+    const t = setTimeout(() => setFiltroAplicado(filtro.trim()), ESPERA_FILTRO_MS);
+    return () => clearTimeout(t);
+  }, [filtro]);
+
+  const cargarPagina = useCallback(
+    async (pagina) => {
+      if (!estante) return;
+      const n = ++pedido.current;
+      if (pagina === 1) {
+        setCargandoLista(true);
+        setErrorLista("");
+      } else {
+        setCargandoMas(true);
+      }
+      try {
+        const r = await fileService.listarEstante({
+          estante: estante.clave,
+          tipoMaterial: tipo && tipo !== "sin-tipo" ? tipo : undefined,
+          sinTipo: tipo === "sin-tipo",
+          search: filtroAplicado || undefined,
+          page: pagina,
+          limit: POR_PAGINA,
+        });
+        if (n !== pedido.current) return;
+        setArchivos((prev) => (pagina === 1 ? r.items : [...prev, ...r.items]));
+        setPaginacion(r.pagination);
+      } catch (err) {
+        if (n !== pedido.current) return;
+        setErrorLista(err?.message || "No se pudo cargar el estante.");
+      } finally {
+        if (n === pedido.current) {
+          setCargandoLista(false);
+          setCargandoMas(false);
+        }
+      }
+    },
+    [estante, tipo, filtroAplicado]
   );
 
-  const porTipo = useMemo(() => {
-    const m = new Map();
-    for (const f of delEstante) {
-      const t = f.tipoMaterial || "";
-      m.set(t, (m.get(t) || 0) + 1);
-    }
-    return m;
-  }, [delEstante]);
-
-  const visibles = useMemo(() => {
-    const q = normalizarTexto(filtro);
-    return delEstante
-      .filter((f) => {
-        if (tipo === "sin-tipo") return !f.tipoMaterial;
-        return !tipo || f.tipoMaterial === tipo;
-      })
-      .filter((f) => {
-        if (!q) return true;
-        return normalizarTexto(
-          [f.filename, f.tema, f.description, ...(f.tags || []).map((t) => t.name)].join(" ")
-        ).includes(q);
-      })
-      .sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
-  }, [delEstante, tipo, filtro]);
-
   useEffect(() => {
-    setMostrar(POR_PAGINA);
-  }, [clave, tipo, filtro]);
+    cargarPagina(1);
+  }, [cargarPagina]);
+
+  const recargar = useCallback(() => {
+    recargarConteos();
+    cargarPagina(1);
+  }, [recargarConteos, cargarPagina]);
+
+  const delEstanteConteo = conteos?.estantes?.find((e) => e.clave === clave) || null;
+  const totalEstante = delEstanteConteo?.archivos || 0;
+  const porTipo = delEstanteConteo?.porTipo || {};
+  const error = errorConteos || errorLista;
 
   const elegirTipo = (valor) => {
     const siguiente = new URLSearchParams(params);
@@ -120,7 +157,7 @@ function EstantePage() {
   }
 
   const puedeSubir = ROLES_QUE_SUBEN.includes(user?.role);
-  const sinTipo = porTipo.get("") || 0;
+  const sinTipo = porTipo.sinTipo || 0;
   const tipoRotulo =
     tipo === "sin-tipo" ? "sin tipo" : TIPOS_MATERIAL.find((t) => t.clave === tipo)?.rotulo;
   const textoVacio = filtro
@@ -141,10 +178,11 @@ function EstantePage() {
       </button>
     ) : null;
 
-  const lista = visibles.slice(0, mostrar);
+  const totalLista = paginacion?.totalItems ?? archivos.length;
+  const restantes = Math.max(totalLista - archivos.length, 0);
   const comunes = {
-    files: lista,
-    isLoading: cargando && !archivos.length,
+    files: archivos,
+    isLoading: cargandoLista && !archivos.length,
     showEmptyMessage: true,
     emptyMessage: textoVacio,
     emptyAction: accionVacio,
@@ -194,7 +232,7 @@ function EstantePage() {
             {estante.rotulo}
           </h1>
           <p className="mt-0.5 text-sm text-muted">
-            {cargando ? "Cargando…" : `${contar(delEstante.length, "archivo", "archivos")} · ${estante.detalle}`}
+            {cargandoConteos ? "Cargando…" : `${contar(totalEstante, "archivo", "archivos")} · ${estante.detalle}`}
           </p>
         </div>
         {puedeSubir && (
@@ -212,10 +250,10 @@ function EstantePage() {
       <div className="space-y-4">
         <div className="chips" role="group" aria-label="Filtrar por tipo de material">
           <button type="button" className="chip" aria-pressed={!tipo} onClick={() => elegirTipo("")}>
-            Todos <span className="cuenta">{delEstante.length}</span>
+            Todos <span className="cuenta">{totalEstante}</span>
           </button>
           {TIPOS_MATERIAL.map((t) => {
-            const n = porTipo.get(t.clave) || 0;
+            const n = porTipo[t.clave] || 0;
             return (
               <button
                 key={t.clave}
@@ -299,14 +337,15 @@ function EstantePage() {
                 onVersionsClick={setVersionsFile}
               />
             ))}
-          {visibles.length > mostrar && (
+          {!errorLista && paginacion?.hasNextPage && (
             <div className="mt-5 flex justify-center">
               <button
                 type="button"
-                onClick={() => setMostrar((m) => m + POR_PAGINA)}
+                onClick={() => cargarPagina((paginacion?.page || 1) + 1)}
                 className="app-button-secondary"
+                disabled={cargandoMas}
               >
-                Ver más ({visibles.length - mostrar} restantes)
+                {cargandoMas ? "Cargando…" : `Ver más (${restantes} restantes)`}
               </button>
             </div>
           )}

@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import PaginaBiblioteca from "../components/PaginaBiblioteca";
@@ -7,8 +7,7 @@ import AnnouncementBanner from "../components/AnnouncementBanner";
 import RecentUploadsPanel from "../components/RecentUploadsPanel";
 import FilePreviewModal from "../components/Modals/FilePreviewModal";
 import Icono from "../components/Icono";
-import useArchivosVisibles from "../hooks/useArchivosVisibles";
-import ordenService from "../services/ordenService";
+import useConteosPorEstante from "../hooks/useConteosPorEstante";
 import { ESTANTES, ROLES_QUE_SUBEN } from "../utils/clasificacion";
 
 const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
@@ -17,49 +16,24 @@ const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
  * El inicio: los 8 estantes (los mismos sistemas del Atlas de Preinforme),
  * cada uno con cuántos archivos tiene. Las carpetas de siempre siguen en la
  * pestaña «Colecciones». Admin y docente ven además cuánto queda «por
- * ordenar» (sin estante o sin tipo) y la puerta al panel Orden.
+ * ordenar» (sin estante o sin tipo) y la puerta al panel Orden. Todo se
+ * cuenta en el servidor (GET /api/files/estantes), con la misma regla de
+ * permisos que la descarga: el navegador no baja la lista de archivos.
  */
 function EstantesPage() {
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { archivos, cargando, error, recargar } = useArchivosVisibles();
-  const [porOrdenarTotal, setPorOrdenarTotal] = useState(0);
+  const { conteos, cargando, error, recargar } = useConteosPorEstante();
   const [previewFile, setPreviewFile] = useState(null);
-  const ordena = user?.role === "admin" || user?.role === "docente";
   const puedeSubir = ROLES_QUE_SUBEN.includes(user?.role);
 
-  const conteo = useMemo(() => {
-    const porEstante = new Map(ESTANTES.map((e) => [e.clave, 0]));
-    let sinEstante = 0;
-    for (const f of archivos) {
-      if (f.estante && porEstante.has(f.estante)) {
-        porEstante.set(f.estante, porEstante.get(f.estante) + 1);
-      } else {
-        sinEstante += 1;
-      }
-    }
-    return { porEstante, sinEstante };
-  }, [archivos]);
-
-  // «Por ordenar» lo cuenta el backend con el alcance de quien mira (admin:
-  // todo; docente: lo que subió o lo de sus carpetas).
-  useEffect(() => {
-    if (!ordena) return undefined;
-    let cancelado = false;
-    ordenService
-      .sugerencias({ limite: 1 })
-      .then((d) => {
-        if (!cancelado) setPorOrdenarTotal(Number(d?.total) || 0);
-      })
-      .catch(() => {
-        if (!cancelado) setPorOrdenarTotal(0);
-      });
-    return () => {
-      cancelado = true;
-    };
-  }, [ordena]);
-
-  const total = archivos.length;
+  const porEstante = new Map((conteos?.estantes || []).map((e) => [e.clave, e.archivos || 0]));
+  const sinEstante = Number(conteos?.sinEstante) || 0;
+  const total = Number(conteos?.total) || 0;
+  // «Por ordenar» solo llega para admin y docente, con el alcance del panel
+  // Orden (lo que subió o lo de sus carpetas).
+  const porOrdenarTotal = Number(conteos?.porOrdenar) || 0;
+  const ordena = conteos?.porOrdenar !== undefined;
 
   return (
     <PaginaBiblioteca tituloMovil="Estantes" rotuloMovil="Biblioteca">
@@ -122,7 +96,7 @@ function EstantesPage() {
           </h2>
           <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             {ESTANTES.map((e) => {
-              const n = conteo.porEstante.get(e.clave) || 0;
+              const n = porEstante.get(e.clave) || 0;
               return (
                 <li key={e.clave}>
                   <Link
@@ -148,9 +122,9 @@ function EstantesPage() {
               );
             })}
           </ul>
-          {!cargando && !error && conteo.sinEstante > 0 && (
+          {!cargando && !error && sinEstante > 0 && (
             <p className="mt-3 text-sm text-muted">
-              {contar(conteo.sinEstante, "archivo todavía no tiene", "archivos todavía no tienen")} estante: siguen en
+              {contar(sinEstante, "archivo todavía no tiene", "archivos todavía no tienen")} estante: siguen en
               sus carpetas, en <Link to="/colecciones" className="auth-link">Colecciones</Link>.
             </p>
           )}
