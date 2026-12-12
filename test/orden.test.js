@@ -264,7 +264,7 @@ test('clasificar: sin confirmar es vista previa (no escribe); al confirmar solo 
 test('alcance del docente: solo lo suyo o de carpetas donde escribe; carpetas ajenas → 403', async () => {
   const suya = { _id: oid(), name: 'Mis clases', parentFolder: null, createdBy: DOCENTE._id };
   const ajena = { _id: oid(), name: 'Neuro de otro', parentFolder: null, createdBy: oid() };
-  const enSuya = { _id: oid(), filename: 'Clase neuro.pdf', folder: suya._id, uploadedBy: oid() };
+  const enSuya = { _id: oid(), filename: 'Clase neuro.pdf', folder: suya._id, uploadedBy: oid(), assignedGroup: GRUPO };
   const enAjena = { _id: oid(), filename: 'Clase neuro 2.pdf', folder: ajena._id, uploadedBy: oid() };
   const ctx = await montarOrden({ usuario: DOCENTE, carpetas: [suya, ajena], archivos: [enSuya, enAjena] });
   try {
@@ -279,6 +279,44 @@ test('alcance del docente: solo lo suyo o de carpetas donde escribe; carpetas aj
     assert.deepEqual(ctx.escrituras, []);
 
     assert.equal((await ctx.pedir('POST', `/carpetas/${ajena._id}/archivar`, { confirmar: true })).status, 403);
+  } finally {
+    await ctx.cerrar();
+  }
+});
+
+test('alcance del docente: escribir en la carpeta no destapa archivos que userCanAccessFile le niega', async () => {
+  // Revisión independiente (main..f4f48b6): el docente veía en sugerencias,
+  // duplicados y sin-descripción títulos, ruta y tema de archivos de otro
+  // grupo o pendientes/rechazados ajenos guardados en carpetas donde puede
+  // escribir, y /clasificar le dejaba escribirlos.
+  const suya = { _id: oid(), name: 'Mis clases', parentFolder: null, createdBy: DOCENTE._id };
+  const deSuGrupo = { _id: oid(), filename: 'Clase grupo.pdf', folder: suya._id, uploadedBy: oid(), assignedGroup: GRUPO, status: 'approved' };
+  const otroGrupo = { _id: oid(), filename: 'Clase SECRETA otro grupo.pdf', folder: suya._id, uploadedBy: oid(), assignedGroup: oid(), tema: 'Tema secreto' };
+  const publicoAjeno = { _id: oid(), filename: 'Pública ajena.pdf', folder: suya._id, uploadedBy: oid(), assignedGroup: null };
+  const pendienteAjeno = { _id: oid(), filename: 'Pendiente ajeno.pdf', folder: suya._id, uploadedBy: oid(), assignedGroup: GRUPO, status: 'pending' };
+  const rechazadoAjeno = { _id: oid(), filename: 'Rechazado ajeno.pdf', folder: suya._id, uploadedBy: oid(), assignedGroup: GRUPO, status: 'rejected' };
+  const propioPendiente = { _id: oid(), filename: 'Mío pendiente.pdf', folder: oid(), uploadedBy: DOCENTE._id, status: 'pending' };
+  const archivos = [deSuGrupo, otroGrupo, publicoAjeno, pendienteAjeno, rechazadoAjeno, propioPendiente];
+  const ctx = await montarOrden({ usuario: DOCENTE, carpetas: [suya], archivos });
+  try {
+    const permitidos = [String(deSuGrupo._id), String(propioPendiente._id)].sort();
+    const s = await ctx.pedir('GET', '/sugerencias');
+    assert.deepEqual(s.body.archivos.map((a) => a.id).sort(), permitidos);
+    assert.ok(!JSON.stringify(s.body).includes('SECRETA'));
+    assert.ok(!JSON.stringify(s.body).includes('Tema secreto'));
+
+    const c = await ctx.pedir('POST', '/clasificar', {
+      cambios: archivos.map((f) => ({ id: String(f._id), estante: 'neuro' })),
+      confirmar: true,
+    });
+    const escritos = [...new Set(ctx.escrituras.filter((e) => e[0] === 'clasificar').map((e) => e[1]))].sort();
+    assert.deepEqual(escritos, permitidos);
+    assert.equal(c.body.omitidos.filter((o) => o.motivo === 'sin_permiso').length, 4);
+
+    // El filtro Mongo del alcance pide lo mismo que la regla individual.
+    const { alcanceDeOrden } = await import('../utils/alcanceOrden.js');
+    const alcance = alcanceDeOrden({ user: DOCENTE, userGroupIds: DOCENTE.groups.map(String) }, construirMapaCarpetas([suya]));
+    assert.ok(alcance.filtro.$and, 'el filtro del docente exige además la regla de visibilidad');
   } finally {
     await ctx.cerrar();
   }
