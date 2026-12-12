@@ -1,37 +1,18 @@
 import React, { useMemo, useState } from "react";
 import { format } from "date-fns";
 import fileService from "../services/fileService";
+import GlifoTipo from "./GlifoTipo";
+import Icono from "./Icono";
 import { isPreviewable } from "../utils/filePreview";
-
-const typeLabels = {
-  pdf: "PDF",
-  word: "DOC",
-  excel: "XLS",
-  pptx: "PPT",
-  image: "IMG",
-  video_link: "LINK",
-  generic_link: "LINK",
-  video: "VID",
-  audio: "AUD",
-  archive: "ZIP",
-  other: "—",
-};
-
-const formatBytes = (b) => {
-  if (!+b) return "—";
-  const k = 1024;
-  const sizes = ["B", "KB", "MB", "GB"];
-  const i = Math.min(Math.floor(Math.log(b) / Math.log(k)), sizes.length - 1);
-  return `${(b / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
-};
+import { esEnlace, formatearTamano, nombreDeTipo } from "../utils/tipoDeArchivo";
 
 const COLUMNS = [
-  { key: "filename", label: "Nombre", className: "px-3 py-2" },
-  { key: "fileType", label: "Tipo", className: "px-3 py-2" },
-  { key: "size", label: "Tamaño", className: "px-3 py-2 hidden md:table-cell" },
-  { key: "uploadedBy", label: "Subido por", sortable: false, className: "px-3 py-2 hidden lg:table-cell" },
-  { key: "createdAt", label: "Fecha", className: "px-3 py-2 hidden md:table-cell" },
-  { key: "viewCount", label: "Vistas", className: "px-3 py-2 hidden xl:table-cell text-right" },
+  { key: "filename", label: "Nombre" },
+  { key: "fileType", label: "Tipo", className: "hidden sm:table-cell" },
+  { key: "size", label: "Tamaño", className: "hidden md:table-cell" },
+  { key: "uploadedBy", label: "Subido por", sortable: false, className: "hidden lg:table-cell" },
+  { key: "createdAt", label: "Fecha", className: "hidden md:table-cell" },
+  { key: "viewCount", label: "Vistas", className: "hidden xl:table-cell text-right" },
 ];
 
 function getSortValue(file, key) {
@@ -43,11 +24,16 @@ function getSortValue(file, key) {
   return "";
 }
 
+/**
+ * La misma carpeta en filas: más archivos por pantalla. El nombre abre
+ * (vista previa si el tipo la tiene; si no, el archivo o el enlace).
+ */
 function LibraryFileList({
   files,
   isLoading,
   showEmptyMessage,
-  emptyMessage = "Esta carpeta aún no tiene archivos o enlaces.",
+  emptyMessage = "Esta carpeta aún no tiene archivos ni enlaces.",
+  emptyAction = null,
   onPreviewClick,
   onCommentsClick,
   onFavoriteToggle,
@@ -82,61 +68,67 @@ function LibraryFileList({
 
   if (isLoading && (!files || files.length === 0)) {
     return (
-      <div className="space-y-2">
+      <div className="space-y-2" aria-busy="true">
         {Array.from({ length: 4 }).map((_, i) => (
-          <div
-            key={i}
-            className="h-12 animate-pulse rounded-[14px] bg-white/55"
-          />
+          <div key={i} className="esqueleto h-12" />
         ))}
+        <span className="solo-lector" role="status">Cargando archivos…</span>
       </div>
     );
   }
 
   if (!isLoading && (!files || files.length === 0) && showEmptyMessage) {
     return (
-      <div className="rounded-[20px] border border-dashed border-[var(--line-soft)] bg-white/55 px-6 py-10 text-center text-[var(--text-muted)]">
-        {emptyMessage}
+      <div className="empty-state">
+        <p className="es-hint">{emptyMessage}</p>
+        {emptyAction && <div className="mt-4 flex justify-center">{emptyAction}</div>}
       </div>
     );
   }
 
   if (!files?.length) return null;
 
-  const Arrow = ({ direction }) => (
-    <span className="inline-block w-3 text-[var(--brand)]">
-      {direction === "asc" ? "↑" : "↓"}
-    </span>
-  );
+  const abrir = (file) => {
+    if (!file.secureUrl) return;
+    fileService.trackAccess(file._id, esEnlace(file) ? "open_link" : "download");
+  };
 
   return (
-    <div className="overflow-x-auto rounded-[16px] bg-white/85 shadow-sm">
-      <table className="w-full text-sm">
-        <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
+    <div className="app-table-shell overflow-x-auto !shadow-none">
+      <table className="app-table">
+        <thead>
           <tr>
             {selectable && (
-              <th className="px-3 py-2">
-                <span className="sr-only">Seleccionar</span>
+              <th className="w-10">
+                <span className="solo-lector">Seleccionar</span>
               </th>
             )}
-            <th className="px-3 py-2">
-              <span className="sr-only">Favorito</span>
+            <th className="w-10">
+              <span className="solo-lector">Favorito</span>
             </th>
             {COLUMNS.map((col) => {
               const isActive = sortBy === col.key;
               const sortable = col.sortable !== false;
               return (
-                <th key={col.key} className={col.className}>
+                <th
+                  key={col.key}
+                  className={col.className}
+                  aria-sort={isActive ? (sortOrder === "asc" ? "ascending" : "descending") : undefined}
+                >
                   {sortable ? (
                     <button
                       type="button"
                       onClick={() => handleSort(col.key)}
-                      className={`inline-flex items-center gap-1 uppercase tracking-wide hover:text-[var(--text-main)] ${
-                        isActive ? "text-[var(--text-main)]" : ""
+                      className={`inline-flex min-h-[28px] items-center gap-1 uppercase tracking-[0.05em] hover:text-ink ${
+                        isActive ? "text-ink" : ""
                       }`}
                     >
                       {col.label}
-                      {isActive && <Arrow direction={sortOrder} />}
+                      {isActive && (
+                        <span className="text-accent-ink" aria-hidden="true">
+                          {sortOrder === "asc" ? "↑" : "↓"}
+                        </span>
+                      )}
                     </button>
                   ) : (
                     col.label
@@ -144,80 +136,98 @@ function LibraryFileList({
                 </th>
               );
             })}
-            <th className="px-3 py-2 text-right">Acciones</th>
+            <th className="text-right">
+              <span className="solo-lector">Acciones</span>
+            </th>
           </tr>
         </thead>
         <tbody>
           {sortedFiles.map((file) => {
-            const isLink =
-              file.fileType === "video_link" ||
-              file.fileType === "generic_link";
+            const isLink = esEnlace(file);
             const canPreview = isPreviewable(file);
             const isFav = favoriteIds?.has?.(file._id);
+            const nombre = (
+              <span className="font-semibold text-ink">{file.filename}</span>
+            );
             return (
-              <tr
-                key={file._id}
-                className="border-t border-[var(--line-soft)] hover:bg-white"
-              >
+              <tr key={file._id}>
                 {selectable && (
-                  <td className="px-3 py-2">
+                  <td>
                     <input
                       type="checkbox"
                       checked={selectedIds?.has?.(file._id) || false}
                       onChange={() => onToggleSelected?.(file._id)}
-                      className="h-4 w-4"
+                      className="h-5 w-5 accent-[var(--accent)]"
                       aria-label={`Seleccionar ${file.filename}`}
                     />
                   </td>
                 )}
-                <td className="px-3 py-2">
+                <td>
                   {onFavoriteToggle && (
                     <button
                       type="button"
                       onClick={() => onFavoriteToggle(file._id)}
-                      className="text-base"
-                      title={isFav ? "Quitar de favoritos" : "Añadir a favoritos"}
+                      className={`accion-tarjeta ${isFav ? "!text-star" : ""}`}
+                      aria-pressed={Boolean(isFav)}
+                      aria-label={isFav ? `Quitar ${file.filename} de favoritos` : `Marcar ${file.filename} como favorito`}
                     >
-                      {isFav ? "⭐" : "☆"}
+                      <Icono nombre="estrella" relleno={Boolean(isFav)} />
                     </button>
                   )}
                 </td>
-                <td className="px-3 py-2">
-                  <p className="font-medium text-[var(--text-main)]">
-                    {file.filename}
-                  </p>
-                  {file.folder?.name && (
-                    <p className="text-[10px] uppercase tracking-wide text-[var(--text-soft)]">
-                      {file.folder.name}
-                    </p>
-                  )}
+                <td>
+                  <div className="flex items-center gap-2.5">
+                    <GlifoTipo fileType={file.fileType} tamano={32} />
+                    <div className="min-w-0">
+                      {canPreview && onPreviewClick ? (
+                        <button
+                          type="button"
+                          onClick={() => onPreviewClick(file)}
+                          className="text-left hover:underline"
+                        >
+                          {nombre}
+                        </button>
+                      ) : file.secureUrl ? (
+                        <a
+                          href={file.secureUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          onClick={() => abrir(file)}
+                          className="no-underline hover:underline"
+                        >
+                          {nombre}
+                        </a>
+                      ) : (
+                        nombre
+                      )}
+                      {file.folder?.name && (
+                        <p className="truncate text-xs text-muted">{file.folder.name}</p>
+                      )}
+                    </div>
+                  </div>
                 </td>
-                <td className="px-3 py-2">
-                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold text-[var(--text-soft)] shadow-sm">
-                    {typeLabels[file.fileType] || "—"}
-                  </span>
+                <td className="hidden sm:table-cell">
+                  <span className="text-xs text-muted">{nombreDeTipo(file.fileType)}</span>
                 </td>
-                <td className="px-3 py-2 hidden md:table-cell text-xs text-[var(--text-muted)]">
-                  {isLink ? "—" : formatBytes(file.size)}
+                <td className="hidden text-xs text-muted md:table-cell">
+                  {isLink ? "—" : formatearTamano(file.size) || "—"}
                 </td>
-                <td className="px-3 py-2 hidden lg:table-cell text-xs text-[var(--text-muted)]">
+                <td className="hidden text-xs text-muted lg:table-cell">
                   {file.uploadedBy?.username || "—"}
                 </td>
-                <td className="px-3 py-2 hidden md:table-cell text-xs text-[var(--text-muted)]">
-                  {file.createdAt
-                    ? format(new Date(file.createdAt), "dd/MM/yyyy")
-                    : "—"}
+                <td className="hidden text-xs text-muted md:table-cell">
+                  {file.createdAt ? format(new Date(file.createdAt), "dd/MM/yyyy") : "—"}
                 </td>
-                <td className="px-3 py-2 hidden xl:table-cell text-xs text-right text-[var(--text-muted)]">
+                <td className="hidden text-right text-xs text-muted xl:table-cell">
                   {file.viewCount || 0}
                 </td>
-                <td className="px-3 py-2 text-right">
-                  <div className="flex justify-end gap-2 text-xs">
+                <td className="text-right">
+                  <div className="flex items-center justify-end gap-1">
                     {canPreview && onPreviewClick && (
                       <button
                         type="button"
                         onClick={() => onPreviewClick(file)}
-                        className="font-semibold text-[var(--brand)] hover:underline"
+                        className="app-button-ghost btn-sm !px-2.5"
                       >
                         Ver
                       </button>
@@ -226,9 +236,11 @@ function LibraryFileList({
                       <button
                         type="button"
                         onClick={() => onCommentsClick(file)}
-                        className="text-[var(--text-muted)] hover:underline"
+                        className="accion-tarjeta"
+                        aria-label={`Comentarios de ${file.filename}`}
+                        title="Comentarios"
                       >
-                        💬
+                        <Icono nombre="comentario" />
                       </button>
                     )}
                     {file.secureUrl && (
@@ -236,8 +248,8 @@ function LibraryFileList({
                         href={file.secureUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={() => fileService.trackAccess(file._id, isLink ? "open_link" : "download")}
-                        className="font-semibold text-[var(--brand)] hover:underline"
+                        onClick={() => abrir(file)}
+                        className="app-button-secondary btn-sm !px-2.5"
                       >
                         Abrir
                       </a>

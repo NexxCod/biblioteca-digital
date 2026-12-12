@@ -126,7 +126,10 @@ function ModernLoginPage() {
   if (isLoading && !isLoggedIn) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <div className="glass-panel rounded-[28px] px-8 py-6">Cargando acceso...</div>
+        <p className="flex items-center gap-2 text-muted" role="status">
+          <span className="spinner" aria-hidden="true" />
+          Cargando…
+        </p>
       </div>
     );
   }
@@ -137,31 +140,19 @@ function ModernLoginPage() {
 
   return (
     <AuthSplitLayout
-      title="Iniciar sesión"
-      description="Accede con tu cuenta."
+      title="Entrar a la biblioteca"
+      description="Con la misma cuenta de siempre."
     >
-      <div className="mb-5 inline-flex w-full overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-sm">
+      <div className="seg mb-5 flex w-full" role="group" aria-label="Cómo quieres entrar">
         <button
           type="button"
           onClick={() => switchMode("password")}
-          className={`flex-1 px-3 py-2 font-semibold transition ${
-            mode === "password"
-              ? "bg-[var(--brand)] text-white"
-              : "text-[var(--text-muted)]"
-          }`}
+          aria-pressed={mode === "password"}
         >
           Con contraseña
         </button>
-        <button
-          type="button"
-          onClick={() => switchMode("magic")}
-          className={`flex-1 px-3 py-2 font-semibold transition ${
-            mode === "magic"
-              ? "bg-[var(--brand)] text-white"
-              : "text-[var(--text-muted)]"
-          }`}
-        >
-          Con enlace al correo
+        <button type="button" onClick={() => switchMode("magic")} aria-pressed={mode === "magic"}>
+          Con un enlace al correo
         </button>
       </div>
 
@@ -176,12 +167,13 @@ function ModernLoginPage() {
               id="magic-email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="tu@email.com"
+              placeholder="tu@correo.cl"
               className="app-input"
+              autoComplete="email"
               autoFocus
               required
             />
-            <p className="mt-2 text-xs text-[var(--text-muted)]">
+            <p className="mt-2 text-xs text-muted">
               Te enviaremos un enlace para entrar sin escribir tu contraseña.
               Válido por 15 minutos.
             </p>
@@ -193,24 +185,26 @@ function ModernLoginPage() {
             </div>
           )}
 
-          {error && <div className="status-error">{error}</div>}
+          {error && (
+            <div className="status-error" role="alert">
+              {error}
+            </div>
+          )}
           {magicMessage && <div className="status-success">{magicMessage}</div>}
 
           <button
             type="submit"
             disabled={isSendingMagicLink}
-            className={`app-button-primary w-full ${
-              isSendingMagicLink ? "cursor-not-allowed opacity-50" : ""
-            }`}
+            className="app-button-primary w-full"
           >
             {isSendingMagicLink
-              ? "Enviando enlace..."
+              ? "Enviando el enlace…"
               : magicMessage
                 ? "Reenviar enlace"
                 : "Enviarme el enlace de acceso"}
           </button>
 
-          <div className="flex items-center justify-between gap-3 pt-1 text-sm text-[var(--text-muted)]">
+          <div className="flex items-center justify-between gap-3 pt-1 text-sm text-muted">
             <Link to="/register" className="auth-link">
               Crear cuenta
             </Link>
@@ -234,8 +228,9 @@ function ModernLoginPage() {
               id="email"
               value={email}
               onChange={(event) => setEmail(event.target.value)}
-              placeholder="tu@email.com"
+              placeholder="tu@correo.cl"
               className="app-input"
+              autoComplete="email"
               required
             />
           </div>
@@ -251,6 +246,7 @@ function ModernLoginPage() {
               onChange={(event) => setPassword(event.target.value)}
               placeholder="Tu contraseña"
               className="app-input"
+              autoComplete="current-password"
               required
             />
           </div>
@@ -261,7 +257,11 @@ function ModernLoginPage() {
             </div>
           )}
 
-          {error && <div className="status-error">{error}</div>}
+          {error && (
+            <div className="status-error" role="alert">
+              {error}
+            </div>
+          )}
 
           {showResendVerification && !resendMessage && (
             <div className="status-warning space-y-3">
@@ -272,9 +272,9 @@ function ModernLoginPage() {
                 disabled={isResending}
                 className={`app-button-secondary w-full ${isResending ? "cursor-not-allowed opacity-50" : ""}`}
               >
-                {isResending ? "Reenviando..." : "Reenviar verificación"}
+                {isResending ? "Reenviando…" : "Reenviar verificación"}
               </button>
-              {resendError && <p className="text-sm text-[#8b4f2e]">{resendError}</p>}
+              {resendError && <p className="text-sm text-warn-ink">{resendError}</p>}
             </div>
           )}
 
@@ -285,18 +285,10 @@ function ModernLoginPage() {
             disabled={isLoading}
             className={`app-button-primary w-full ${isLoading ? "cursor-not-allowed opacity-50" : ""}`}
           >
-            {isLoading ? "Ingresando..." : "Entrar a la biblioteca"}
+            {isLoading ? "Entrando…" : "Entrar"}
           </button>
 
-          <button
-            type="button"
-            onClick={() => switchMode("magic")}
-            className="app-button-secondary w-full"
-          >
-            ✉️ Recibir un enlace de acceso por correo
-          </button>
-
-          <div className="flex items-center justify-between gap-3 pt-1 text-sm text-[var(--text-muted)]">
+          <div className="flex items-center justify-between gap-3 pt-1 text-sm text-muted">
             <Link to="/register" className="auth-link">
               Crear cuenta
             </Link>

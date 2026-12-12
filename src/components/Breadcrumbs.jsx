@@ -1,7 +1,10 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import folderService from "../services/folderService";
+import Icono from "./Icono";
 
+// Las migas: de dónde viene la carpeta. Cada tramo lleva a su carpeta; el
+// último es donde se está (aria-current). En el teléfono se desliza de lado.
 function Breadcrumbs({ folderId }) {
   const [path, setPath] = useState([]);
 
@@ -24,37 +27,38 @@ function Breadcrumbs({ folderId }) {
     };
   }, [folderId]);
 
+  const tramo =
+    "inline-flex min-h-[32px] items-center gap-1.5 rounded-md px-1.5 text-muted no-underline transition-colors hover:bg-surface-2 hover:text-ink";
+
   return (
-    <nav
-      aria-label="Breadcrumb"
-      className="flex flex-wrap items-center gap-1 text-xs text-[var(--text-muted)]"
-    >
-      <Link
-        to="/"
-        className="rounded-md px-1.5 py-0.5 hover:bg-white/70 hover:text-[var(--text-main)]"
-      >
-        Inicio
-      </Link>
-      {path.map((p, idx) => {
-        const isLast = idx === path.length - 1;
-        return (
-          <React.Fragment key={p._id}>
-            <span className="text-[var(--text-soft)]">›</span>
-            {isLast ? (
-              <span className="rounded-md px-1.5 py-0.5 font-semibold text-[var(--text-main)]">
-                {p.name}
+    <nav aria-label="Ubicación" className="-mx-1.5 overflow-x-auto">
+      <ol className="flex items-center gap-0.5 whitespace-nowrap text-[13px]">
+        <li>
+          <Link to="/" className={tramo}>
+            <Icono nombre="inicio" tamano={14} />
+            Inicio
+          </Link>
+        </li>
+        {path.map((p, idx) => {
+          const isLast = idx === path.length - 1;
+          return (
+            <li key={p._id} className="flex items-center gap-0.5">
+              <span className="text-rule" aria-hidden="true">
+                <Icono nombre="chevron-der" tamano={14} />
               </span>
-            ) : (
-              <Link
-                to={`/folder/${p._id}`}
-                className="rounded-md px-1.5 py-0.5 hover:bg-white/70 hover:text-[var(--text-main)]"
-              >
-                {p.name}
-              </Link>
-            )}
-          </React.Fragment>
-        );
-      })}
+              {isLast ? (
+                <span aria-current="page" className="px-1.5 font-semibold text-ink">
+                  {p.name}
+                </span>
+              ) : (
+                <Link to={`/folder/${p._id}`} className={tramo}>
+                  {p.name}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
     </nav>
   );
 }

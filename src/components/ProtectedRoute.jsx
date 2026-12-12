@@ -7,7 +7,12 @@ function ProtectedRoute({ children }) {
 
   if (isLoading) {
     // Muestra un indicador de carga mientras se verifica la autenticación inicial
-    return <div className="flex justify-center items-center h-screen">Verificando autenticación...</div>;
+    return (
+      <div className="flex h-screen items-center justify-center gap-2 text-muted" role="status">
+        <span className="spinner" aria-hidden="true" />
+        Verificando tu sesión…
+      </div>
+    );
   }
 
   if (!isLoggedIn) {

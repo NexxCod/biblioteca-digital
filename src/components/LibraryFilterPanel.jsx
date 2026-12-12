@@ -1,4 +1,5 @@
 import React from "react";
+import Icono from "./Icono";
 
 const activeFilterCount = (filters) => {
   let count = 0;
@@ -27,29 +28,32 @@ function LibraryFilterPanel({ filters, onFilterChange, availableTags, onReset })
   };
 
   return (
-    <section
-      id="filter-panel"
-      className="soft-panel rounded-[26px] p-4 sm:p-5"
-    >
-      <div className="mb-4 flex flex-col gap-3 border-b border-[var(--line-soft)] pb-3 md:flex-row md:items-center md:justify-between">
-        <div>
-          <span className="eyebrow">Filtros</span>
-          <h3 className="mt-2 text-lg text-[var(--text-main)]">Refinar vista</h3>
-        </div>
-        <div className="flex items-center gap-3">
-          <span className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--text-muted)] shadow-sm">
-            {count} activo{count === 1 ? "" : "s"}
-          </span>
-          <button type="button" onClick={onReset} className="app-button-ghost !min-h-[40px] !px-4 !py-2 text-sm">
-            Limpiar
-          </button>
-        </div>
+    <section id="filter-panel" className="card" aria-labelledby="filtros-titulo">
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 id="filtros-titulo" className="card-title flex items-center gap-2">
+          <Icono nombre="filtros" className="text-accent" />
+          Filtros
+          {count > 0 && (
+            <span className="badge badge-info">
+              {count} {count === 1 ? "activo" : "activos"}
+            </span>
+          )}
+        </h2>
+        <button
+          type="button"
+          onClick={onReset}
+          disabled={count === 0}
+          className="app-button-ghost btn-sm"
+        >
+          <Icono nombre="cerrar" />
+          Quitar filtros
+        </button>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1.2fr)_repeat(4,minmax(0,0.72fr))]">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-[minmax(0,1.3fr)_repeat(3,minmax(0,0.8fr))_minmax(0,1fr)]">
         <div>
           <label htmlFor="searchTerm" className="field-label">
-            Buscar por nombre o descripción
+            Nombre o descripción
           </label>
           <input
             type="text"
@@ -57,14 +61,14 @@ function LibraryFilterPanel({ filters, onFilterChange, availableTags, onReset })
             name="searchTerm"
             value={filters.searchTerm}
             onChange={handleInputChange}
-            placeholder="Ej: atlas torax, protocolo, informe..."
+            placeholder="Ej.: ASPECTS, protocolo, glioma"
             className="app-input"
           />
         </div>
 
         <div>
           <label htmlFor="fileType" className="field-label">
-            Tipo de recurso
+            Tipo
           </label>
           <select
             id="fileType"
@@ -79,8 +83,8 @@ function LibraryFilterPanel({ filters, onFilterChange, availableTags, onReset })
             <option value="excel">Excel</option>
             <option value="pptx">PowerPoint</option>
             <option value="image">Imagen</option>
-            <option value="video_link">Enlace video</option>
-            <option value="generic_link">Enlace externo</option>
+            <option value="video_link">Enlace a video</option>
+            <option value="generic_link">Enlace</option>
             <option value="video">Video</option>
             <option value="audio">Audio</option>
             <option value="other">Otro</option>
@@ -98,14 +102,14 @@ function LibraryFilterPanel({ filters, onFilterChange, availableTags, onReset })
             onChange={handleInputChange}
             className="app-select"
           >
-            <option value="createdAt">Más reciente</option>
+            <option value="createdAt">Fecha de subida</option>
             <option value="filename">Nombre</option>
           </select>
         </div>
 
         <div>
           <label htmlFor="sortOrder" className="field-label">
-            Dirección
+            Orden
           </label>
           <select
             id="sortOrder"
@@ -114,8 +118,8 @@ function LibraryFilterPanel({ filters, onFilterChange, availableTags, onReset })
             onChange={handleInputChange}
             className="app-select"
           >
-            <option value="desc">Descendente</option>
-            <option value="asc">Ascendente</option>
+            <option value="desc">{filters.sortBy === "filename" ? "Z → A" : "Más recientes primero"}</option>
+            <option value="asc">{filters.sortBy === "filename" ? "A → Z" : "Más antiguos primero"}</option>
           </select>
         </div>
 
@@ -130,7 +134,8 @@ function LibraryFilterPanel({ filters, onFilterChange, availableTags, onReset })
               multiple
               value={filters.tags}
               onChange={handleTagsChange}
-              className="app-select min-h-[152px]"
+              className="app-select min-h-[120px]"
+              aria-describedby="tags-ayuda"
             >
               {availableTags.map((tag) => (
                 <option key={tag._id} value={tag._id}>
@@ -138,10 +143,13 @@ function LibraryFilterPanel({ filters, onFilterChange, availableTags, onReset })
                 </option>
               ))}
             </select>
+            <p id="tags-ayuda" className="mt-1 text-xs text-muted">
+              Ctrl (o ⌘) + clic para marcar varias.
+            </p>
           </div>
         ) : (
-          <div className="rounded-[22px] border border-dashed border-[var(--line-soft)] bg-white/60 p-4 text-sm text-[var(--text-muted)]">
-            Sin etiquetas disponibles.
+          <div className="empty-state !p-4 text-left text-sm">
+            Todavía no hay etiquetas para filtrar.
           </div>
         )}
       </div>

@@ -3,20 +3,9 @@ import { useNavigate } from "react-router-dom";
 import searchService from "../services/searchService";
 import fileService from "../services/fileService";
 import useDebouncedValue from "../hooks/useDebouncedValue";
-
-const TYPE_LABELS = {
-  pdf: "PDF",
-  word: "Doc",
-  excel: "Hoja",
-  pptx: "Slides",
-  image: "Img",
-  video: "Video",
-  audio: "Audio",
-  archive: "Zip",
-  video_link: "Link",
-  generic_link: "Link",
-  other: "Archivo",
-};
+import GlifoTipo from "./GlifoTipo";
+import Icono from "./Icono";
+import { esEnlace, nombreDeTipo } from "../utils/tipoDeArchivo";
 
 function flattenResults(results) {
   const items = [];
@@ -28,8 +17,7 @@ function flattenResults(results) {
       kind: "file",
       id: file._id,
       label: file.filename,
-      sublabel: file.folder?.name,
-      tag: TYPE_LABELS[file.fileType] || "Archivo",
+      sublabel: [nombreDeTipo(file.fileType), file.folder?.name].filter(Boolean).join(" · "),
       data: file,
     });
   }
@@ -39,12 +27,20 @@ function flattenResults(results) {
   return items;
 }
 
+const carpetaDe = (file) => file?.folder?._id || file?.folder || null;
+
+/**
+ * Buscar en toda la biblioteca (Ctrl K / ⌘K). Elegir un archivo lo ABRE
+ * en otra pestaña: es lo que se vino a buscar. «Carpeta» (o Mayús + Enter)
+ * lleva a la carpeta donde vive.
+ */
 function SearchCommandModal({ isOpen, onClose }) {
   const navigate = useNavigate();
   const [q, setQ] = useState("");
   const debounced = useDebouncedValue(q, 200);
   const [results, setResults] = useState({ files: [], folders: [], tags: [] });
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState("");
   const [activeIndex, setActiveIndex] = useState(0);
   const inputRef = useRef(null);
   const listRef = useRef(null);
@@ -55,6 +51,7 @@ function SearchCommandModal({ isOpen, onClose }) {
     setQ("");
     setResults({ files: [], folders: [], tags: [] });
     setActiveIndex(0);
+    setError("");
     setTimeout(() => inputRef.current?.focus(), 30);
   }, [isOpen]);
 
@@ -63,10 +60,12 @@ function SearchCommandModal({ isOpen, onClose }) {
     if (!isOpen) return;
     if (!debounced.trim()) {
       setResults({ files: [], folders: [], tags: [] });
+      setError("");
       return;
     }
     const controller = new AbortController();
     setIsLoading(true);
+    setError("");
     searchService
       .search(debounced.trim(), controller.signal)
       .then((data) => {
@@ -75,7 +74,7 @@ function SearchCommandModal({ isOpen, onClose }) {
       })
       .catch((err) => {
         if (err?.name !== "CanceledError" && err?.code !== "ERR_CANCELED") {
-          console.warn("search error:", err?.message);
+          setError("No se pudo buscar. Revisa tu conexión e inténtalo de nuevo.");
         }
       })
       .finally(() => setIsLoading(false));
@@ -84,18 +83,32 @@ function SearchCommandModal({ isOpen, onClose }) {
 
   const items = useMemo(() => flattenResults(results), [results]);
 
+  const irACarpeta = useCallback(
+    (item) => {
+      const folderId = carpetaDe(item?.data);
+      if (!folderId) return;
+      navigate(`/folder/${folderId}`);
+      onClose?.();
+    },
+    [navigate, onClose]
+  );
+
   const handleSelect = useCallback(
     (item) => {
       if (!item) return;
       if (item.kind === "folder") {
         navigate(`/folder/${item.id}`);
       } else if (item.kind === "file") {
-        // Abre la carpeta destacando el archivo; preview/open queda al usuario.
-        const folderId = item.data.folder?._id || item.data.folder;
-        if (folderId) {
-          navigate(`/folder/${folderId}?file=${item.id}`);
+        const file = item.data;
+        if (file.secureUrl) {
+          fileService.trackAccess(item.id, esEnlace(file) ? "open_link" : "download");
+          window.open(file.secureUrl, "_blank", "noopener,noreferrer");
+        } else {
+          // Sin dirección (p. ej. aún esperando aprobación): a su carpeta.
+          const folderId = carpetaDe(file);
+          if (folderId) navigate(`/folder/${folderId}`);
+          fileService.trackAccess(item.id, "view");
         }
-        fileService.trackAccess(item.id, "view");
       } else if (item.kind === "tag") {
         navigate(`/?tag=${encodeURIComponent(item.label)}`);
       }
@@ -120,7 +133,9 @@ function SearchCommandModal({ isOpen, onClose }) {
       setActiveIndex((i) => Math.max(0, i - 1));
     } else if (e.key === "Enter") {
       e.preventDefault();
-      handleSelect(items[activeIndex]);
+      const item = items[activeIndex];
+      if (e.shiftKey && item?.kind === "file") irACarpeta(item);
+      else handleSelect(item);
     } else if (e.key === "Escape") {
       onClose?.();
     }
@@ -128,162 +143,168 @@ function SearchCommandModal({ isOpen, onClose }) {
 
   if (!isOpen) return null;
 
+  const texto = q.trim();
+  const secciones = [
+    { kind: "folder", titulo: "Carpetas" },
+    { kind: "file", titulo: "Archivos y enlaces" },
+    { kind: "tag", titulo: "Etiquetas" },
+  ];
+
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-start justify-center bg-black/40 px-4 pt-[10vh] backdrop-blur-sm"
+      className="fixed inset-0 z-[100] flex items-start justify-center bg-velo px-3 pt-[8vh] backdrop-blur-sm sm:px-4 sm:pt-[12vh]"
       onClick={onClose}
     >
       <div
-        className="glass-panel w-full max-w-[640px] overflow-hidden rounded-[20px] shadow-2xl"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Buscar en la biblioteca"
+        className="w-full max-w-[640px] overflow-hidden rounded-card border border-line bg-card shadow-flotante"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center gap-3 border-b border-[var(--line-soft)] px-4 py-3">
-          <svg
-            xmlns="http://www.w3.org/2000/svg"
-            viewBox="0 0 24 24"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.8"
-            className="h-5 w-5 text-[var(--text-soft)]"
-          >
-            <circle cx="11" cy="11" r="7" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
+        <div className="flex items-center gap-3 border-b border-line px-4 py-2">
+          <span className="text-muted">
+            <Icono nombre="buscar" tamano={20} />
+          </span>
           <input
             ref={inputRef}
-            type="text"
+            type="search"
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKeyDown}
-            placeholder="Buscar archivos, carpetas, etiquetas..."
-            className="flex-1 bg-transparent text-base text-[var(--text-main)] outline-none placeholder:text-[var(--text-soft)]"
+            placeholder="Busca un archivo, una carpeta o una etiqueta"
+            aria-label="Buscar en la biblioteca"
+            className="min-h-[44px] flex-1 bg-transparent text-base text-ink outline-none placeholder:text-muted"
           />
-          <span className="hidden text-[10px] font-bold uppercase tracking-wide text-[var(--text-soft)] sm:inline">
-            Esc
-          </span>
+          {isLoading && <span className="spinner text-muted" aria-hidden="true" />}
+          <button
+            type="button"
+            onClick={onClose}
+            className="icon-btn icon-btn-plain !h-9 !w-9 sm:hidden"
+            aria-label="Cerrar la búsqueda"
+          >
+            <Icono nombre="cerrar" tamano={18} />
+          </button>
+          <kbd className="kbd hidden sm:inline">Esc</kbd>
         </div>
 
-        <div
-          ref={listRef}
-          className="max-h-[55vh] min-h-[140px] overflow-y-auto"
-        >
-          {isLoading && (
-            <p className="px-4 py-4 text-sm text-[var(--text-muted)]">
-              Buscando...
+        <div ref={listRef} className="max-h-[60vh] min-h-[140px] overflow-y-auto py-1" aria-live="polite">
+          {error && (
+            <p className="status-error mx-4 my-3" role="alert">
+              {error}
             </p>
           )}
-          {!isLoading && q.trim() && items.length === 0 && (
-            <p className="px-4 py-8 text-center text-sm text-[var(--text-muted)]">
-              Nada coincide con "{q.trim()}".
-            </p>
+          {!error && isLoading && items.length === 0 && (
+            <p className="px-4 py-6 text-center text-sm text-muted">Buscando…</p>
           )}
-          {!isLoading && !q.trim() && (
-            <div className="px-4 py-6 text-sm text-[var(--text-muted)]">
-              <p className="mb-2">Empieza a escribir para buscar.</p>
-              <ul className="space-y-1 text-xs">
-                <li>↑ ↓ para navegar</li>
-                <li>Enter para abrir</li>
-                <li>Esc para cerrar</li>
-              </ul>
+          {!error && !isLoading && texto && items.length === 0 && (
+            <div className="px-4 py-8 text-center">
+              <p className="font-display font-semibold text-ink">Nada coincide con «{texto}»</p>
+              <p className="mt-1 text-sm text-muted">
+                Prueba con menos palabras o con otra forma de escribirlo.
+              </p>
+            </div>
+          )}
+          {!texto && (
+            <div className="px-4 py-6 text-sm text-muted">
+              <p className="text-ink">Escribe para buscar en toda la biblioteca.</p>
+              <p className="mt-1">
+                Busca por nombre o descripción: «ASPECTS», «protocolo», «glioma».
+              </p>
             </div>
           )}
 
-          {results.folders?.length > 0 && (
-            <SectionLabel>Carpetas</SectionLabel>
-          )}
-          {items
-            .filter((it) => it.kind === "folder")
-            .map((item) => {
-              const globalIdx = items.indexOf(item);
-              return (
-                <ResultRow
-                  key={`f-${item.id}`}
-                  item={item}
-                  active={globalIdx === activeIndex}
-                  index={globalIdx}
-                  onHover={setActiveIndex}
-                  onSelect={handleSelect}
-                />
-              );
-            })}
+          {secciones.map(({ kind, titulo }) => {
+            const deEsta = items.filter((it) => it.kind === kind);
+            if (!deEsta.length) return null;
+            return (
+              <div key={kind} role="group" aria-label={titulo}>
+                <p className="rotulo px-4 pb-1 pt-3">{titulo}</p>
+                {deEsta.map((item) => {
+                  const globalIdx = items.indexOf(item);
+                  return (
+                    <ResultRow
+                      key={`${kind}-${item.id}`}
+                      item={item}
+                      active={globalIdx === activeIndex}
+                      index={globalIdx}
+                      onHover={setActiveIndex}
+                      onSelect={handleSelect}
+                      onFolder={irACarpeta}
+                    />
+                  );
+                })}
+              </div>
+            );
+          })}
+        </div>
 
-          {results.files?.length > 0 && <SectionLabel>Archivos</SectionLabel>}
-          {items
-            .filter((it) => it.kind === "file")
-            .map((item) => {
-              const globalIdx = items.indexOf(item);
-              return (
-                <ResultRow
-                  key={`fi-${item.id}`}
-                  item={item}
-                  active={globalIdx === activeIndex}
-                  index={globalIdx}
-                  onHover={setActiveIndex}
-                  onSelect={handleSelect}
-                />
-              );
-            })}
-
-          {results.tags?.length > 0 && <SectionLabel>Etiquetas</SectionLabel>}
-          {items
-            .filter((it) => it.kind === "tag")
-            .map((item) => {
-              const globalIdx = items.indexOf(item);
-              return (
-                <ResultRow
-                  key={`t-${item.id}`}
-                  item={item}
-                  active={globalIdx === activeIndex}
-                  index={globalIdx}
-                  onHover={setActiveIndex}
-                  onSelect={handleSelect}
-                />
-              );
-            })}
+        <div className="hidden items-center gap-4 border-t border-line bg-surface-2 px-4 py-2 text-xs text-muted sm:flex">
+          <span>
+            <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> moverse
+          </span>
+          <span>
+            <kbd className="kbd">Enter</kbd> abrir
+          </span>
+          <span>
+            <kbd className="kbd">Mayús</kbd> + <kbd className="kbd">Enter</kbd> ir a su carpeta
+          </span>
         </div>
       </div>
     </div>
   );
 }
 
-function SectionLabel({ children }) {
+function ResultRow({ item, active, index, onHover, onSelect, onFolder }) {
+  const tieneCarpeta = item.kind === "file" && carpetaDe(item.data);
   return (
-    <p className="border-t border-[var(--line-soft)] bg-[var(--surface-1,rgba(0,0,0,0.02))] px-4 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-soft)]">
-      {children}
-    </p>
-  );
-}
-
-function ResultRow({ item, active, index, onHover, onSelect }) {
-  const kindIcon =
-    item.kind === "folder" ? "📁" : item.kind === "tag" ? "🏷" : "📄";
-  return (
-    <button
-      type="button"
+    <div
       data-idx={index}
       onMouseEnter={() => onHover(index)}
-      onClick={() => onSelect(item)}
-      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors ${
-        active
-          ? "bg-[var(--brand-soft)] text-[var(--brand-strong)]"
-          : "text-[var(--text-main)] hover:bg-[var(--brand-soft)]"
+      className={`mx-2 flex items-center gap-1 rounded-ctl transition-colors ${
+        active ? "bg-accent-soft" : ""
       }`}
     >
-      <span className="text-base">{kindIcon}</span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-medium">{item.label}</span>
-        {item.sublabel && (
-          <span className="block truncate text-xs text-[var(--text-soft)]">
-            {item.sublabel}
+      <button
+        type="button"
+        onClick={() => onSelect(item)}
+        className="flex min-h-[48px] min-w-0 flex-1 items-center gap-3 rounded-ctl px-2 py-2 text-left text-sm"
+      >
+        {item.kind === "file" ? (
+          <GlifoTipo fileType={item.data.fileType} tamano={32} />
+        ) : item.kind === "folder" ? (
+          <GlifoTipo carpeta tamano={32} />
+        ) : (
+          <span className="glifo-tipo tipo-other" style={{ width: 32, height: 32 }} aria-hidden="true">
+            <Icono nombre="etiqueta" />
           </span>
         )}
-      </span>
-      {item.tag && (
-        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-[var(--text-soft)] shadow-sm">
-          {item.tag}
+        <span className="min-w-0 flex-1">
+          <span className={`block truncate font-semibold ${active ? "text-accent-ink" : "text-ink"}`}>
+            {item.label}
+          </span>
+          {item.sublabel && <span className="block truncate text-xs text-muted">{item.sublabel}</span>}
         </span>
+        {item.kind === "file" && (
+          <span className={`hidden shrink-0 items-center gap-1 text-xs sm:flex ${active ? "text-accent-ink" : "text-muted"}`}>
+            Abrir
+            <Icono nombre="abrir" tamano={14} />
+          </span>
+        )}
+      </button>
+      {tieneCarpeta && (
+        <button
+          type="button"
+          onClick={() => onFolder(item)}
+          className="app-button-ghost btn-sm mr-1 shrink-0 !px-2.5"
+          aria-label={`Ir a la carpeta de ${item.label}`}
+          title="Ir a su carpeta"
+        >
+          <Icono nombre="carpeta" />
+          <span className="hidden sm:inline">Carpeta</span>
+        </button>
       )}
-    </button>
+    </div>
   );
 }
 

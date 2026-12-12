@@ -5,7 +5,8 @@ function LibraryFileGrid({
   files,
   isLoading,
   showEmptyMessage,
-  emptyMessage = "Esta carpeta aún no tiene archivos o enlaces.",
+  emptyMessage = "Esta carpeta aún no tiene archivos ni enlaces.",
+  emptyAction = null,
   onDeleteClick,
   onEditClick,
   user,
@@ -20,21 +21,20 @@ function LibraryFileGrid({
 }) {
   if (isLoading && (!files || files.length === 0)) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3" aria-busy="true">
         {Array.from({ length: 6 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-[264px] animate-pulse rounded-[26px] bg-white/55"
-          />
+          <div key={index} className="esqueleto h-[196px]" />
         ))}
+        <span className="solo-lector" role="status">Cargando archivos…</span>
       </div>
     );
   }
 
   if (!isLoading && (!files || files.length === 0) && showEmptyMessage) {
     return (
-      <div className="rounded-[26px] border border-dashed border-[var(--line-soft)] bg-white/55 px-6 py-10 text-center text-[var(--text-muted)]">
-        {emptyMessage}
+      <div className="empty-state">
+        <p className="es-hint">{emptyMessage}</p>
+        {emptyAction && <div className="mt-4 flex justify-center">{emptyAction}</div>}
       </div>
     );
   }
@@ -44,25 +44,26 @@ function LibraryFileGrid({
   }
 
   return (
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
       {files.map((file) => (
-        <LibraryFileCard
-          key={file._id}
-          file={file}
-          onDeleteClick={onDeleteClick}
-          onEditClick={onEditClick}
-          user={user}
-          selectable={selectable}
-          isSelected={selectedIds?.has?.(file._id) || false}
-          onToggleSelected={onToggleSelected}
-          onPreviewClick={onPreviewClick}
-          onCommentsClick={onCommentsClick}
-          onVersionsClick={onVersionsClick}
-          onFavoriteToggle={onFavoriteToggle}
-          isFavorite={favoriteIds?.has?.(file._id) || false}
-        />
+        <li key={file._id} className="h-full">
+          <LibraryFileCard
+            file={file}
+            onDeleteClick={onDeleteClick}
+            onEditClick={onEditClick}
+            user={user}
+            selectable={selectable}
+            isSelected={selectedIds?.has?.(file._id) || false}
+            onToggleSelected={onToggleSelected}
+            onPreviewClick={onPreviewClick}
+            onCommentsClick={onCommentsClick}
+            onVersionsClick={onVersionsClick}
+            onFavoriteToggle={onFavoriteToggle}
+            isFavorite={favoriteIds?.has?.(file._id) || false}
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 

@@ -1,6 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../services/api";
+import Icono from "../components/Icono";
+import { PREINFORME_URL, HAY_PREINFORME } from "../utils/preinforme";
 
 // Página pública de SSO servicio-a-servicio (preinforme-analytics).
 // Recibe el token en el hash (#token=<jwt>&redirect=<path>), lo guarda en
@@ -70,36 +72,37 @@ function SsoPage() {
   }, []);
 
   return (
-    <div className="page-shell flex min-h-screen items-center justify-center px-4">
-      <div className="glass-panel w-full max-w-md rounded-[28px] px-8 py-10 text-center">
+    <div className="login-wrap">
+      <main className="login-card text-center" aria-live="polite">
+        <span className="marca mx-auto mb-4 !h-11 !w-11 !rounded-xl">
+          <Icono nombre="carpeta" tamano={22} />
+        </span>
         {status === "working" ? (
           <>
-            <div
-              className="mx-auto mb-4 h-10 w-10 animate-spin rounded-full border-4 border-[var(--text-muted)] border-t-transparent"
-              aria-hidden="true"
-            />
-            <h1 className="text-2xl font-semibold text-[var(--text-main)]">
-              Entrando a la biblioteca…
-            </h1>
-            <p className="mt-3 text-sm text-[var(--text-muted)]">
+            <span className="spinner mx-auto mb-3 block !h-6 !w-6 text-accent" aria-hidden="true" />
+            <h1 className="text-[22px] font-bold text-ink">Entrando a la biblioteca…</h1>
+            <p className="mt-2 text-sm text-muted">
               Estamos validando tu acceso desde la plataforma de preinformes.
               Esto toma solo un momento.
             </p>
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-semibold text-[var(--text-main)]">
-              No pudimos validar el acceso
-            </h1>
-            <p className="mt-3 text-sm text-[var(--text-muted)]">
+            <h1 className="text-[22px] font-bold text-ink">No pudimos validar el acceso</h1>
+            <p className="status-error mt-3 text-left" role="alert">
               {errorMessage}
             </p>
-            <Link to="/login" className="app-button-primary mt-6 inline-block">
-              Ir a iniciar sesión
+            <Link to="/login" className="app-button-primary mt-5 w-full">
+              Entrar con tu cuenta
             </Link>
           </>
         )}
-      </div>
+      </main>
+      {HAY_PREINFORME && (
+        <p className="login-pie">
+          <a href={PREINFORME_URL}>Volver a Preinforme Analytics</a>
+        </p>
+      )}
     </div>
   );
 }

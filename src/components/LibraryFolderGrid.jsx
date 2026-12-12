@@ -17,13 +17,11 @@ function LibraryFolderGrid({
 }) {
   if (isLoading && (!folders || folders.length === 0)) {
     return (
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
         {Array.from({ length: 3 }).map((_, index) => (
-          <div
-            key={index}
-            className="h-[188px] animate-pulse rounded-[26px] bg-white/55"
-          />
+          <div key={index} className="esqueleto h-[68px]" />
         ))}
+        <span className="solo-lector" role="status">Cargando carpetas…</span>
       </div>
     );
   }
@@ -33,24 +31,25 @@ function LibraryFolderGrid({
   }
 
   return (
-    <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+    <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
       {folders.map((folder) => (
-        <LibraryFolderCard
-          key={folder._id}
-          folder={folder}
-          onFolderClick={onFolderClick}
-          onDeleteClick={onDeleteClick}
-          onEditClick={onEditClick}
-          onMoveClick={onMoveClick}
-          onSubscribeClick={onSubscribeClick}
-          isSubscribed={subscribedIds?.has?.(folder._id) || false}
-          user={user}
-          selectable={selectable}
-          isSelected={selectedIds?.has?.(folder._id) || false}
-          onToggleSelected={onToggleSelected}
-        />
+        <li key={folder._id}>
+          <LibraryFolderCard
+            folder={folder}
+            onFolderClick={onFolderClick}
+            onDeleteClick={onDeleteClick}
+            onEditClick={onEditClick}
+            onMoveClick={onMoveClick}
+            onSubscribeClick={onSubscribeClick}
+            isSubscribed={subscribedIds?.has?.(folder._id) || false}
+            user={user}
+            selectable={selectable}
+            isSelected={selectedIds?.has?.(folder._id) || false}
+            onToggleSelected={onToggleSelected}
+          />
+        </li>
       ))}
-    </div>
+    </ul>
   );
 }
 

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import groupService from "../services/groupService";
@@ -24,25 +24,13 @@ import FileVersionsModal from "../components/Modals/FileVersionsModal";
 import SubscribeFolderModal from "../components/Modals/SubscribeFolderModal";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import RecentUploadsPanel from "../components/RecentUploadsPanel";
-import Breadcrumbs from "../components/Breadcrumbs";
+import LibraryPageHeading from "../components/LibraryPageHeading";
+import Icono from "../components/Icono";
 import LibraryFileList from "../components/LibraryFileList";
 import fileService from "../services/fileService";
 import subscriptionService from "../services/subscriptionService";
 import useFavorites from "../hooks/useFavorites";
 import usePersistedState from "../hooks/usePersistedState";
-
-const SearchIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-    <path fillRule="evenodd" d="M8.5 3a5.5 5.5 0 1 0 3.5 9.74l3.63 3.63a1 1 0 0 0 1.41-1.41l-3.63-3.63A5.5 5.5 0 0 0 8.5 3Z" clipRule="evenodd" />
-  </svg>
-);
-
-const StatPill = ({ label, value }) => (
-  <div className="rounded-full bg-white px-3 py-2 text-sm shadow-sm">
-    <span className="font-semibold text-[var(--text-main)]">{value}</span>
-    <span className="ml-1 text-[var(--text-muted)]">{label}</span>
-  </div>
-);
 
 const countActiveFilters = ({ searchTerm, filterFileType, filterTags, sortBy, sortOrder }) => {
   let count = 0;
@@ -367,6 +355,17 @@ function LibraryHomePage() {
     setCurrentPage(1);
   }, [folderIdFromUrl]);
 
+  // Soltar archivos sobre la carpeta: los soltados viajan a «Subir archivos».
+  const [archivosSoltados, setArchivosSoltados] = useState(null);
+  const [arrastrando, setArrastrando] = useState(false);
+  const profundidadArrastre = useRef(0);
+  const puedeSoltar = Boolean(currentFolder) && !isUploadModalOpen;
+
+  const abrirSubida = useCallback((archivos = null) => {
+    setArchivosSoltados(archivos);
+    setIsUploadModalOpen(true);
+  }, []);
+
   useEffect(() => {
     if (pagination.totalPages > 0 && currentPage > pagination.totalPages) {
       setCurrentPage(pagination.totalPages);
@@ -376,23 +375,37 @@ function LibraryHomePage() {
   if (isAuthLoading && !user) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <div className="glass-panel rounded-[28px] px-8 py-6 text-center">
-          Cargando biblioteca...
-        </div>
+        <p className="flex items-center gap-2 text-muted" role="status">
+          <span className="spinner" aria-hidden="true" />
+          Cargando la biblioteca…
+        </p>
       </div>
     );
   }
 
   const mainTitle = currentFolder ? currentFolder.name : "Biblioteca digital";
   const canGoBack = Boolean(folderIdFromUrl);
+  const canCreateFolders = user?.role !== "usuario";
+  const enCarpeta = Boolean(currentFolder);
   const groupsForForms = user?.role === "admin" ? availableGroups : user?.groups || [];
-  const showEmptyFolderMessage =
+  const activeFilterCount = countActiveFilters({
+    searchTerm,
+    filterFileType,
+    filterTags,
+    sortBy,
+    sortOrder,
+  });
+  const totalArchivos = pagination.totalItems || files.length;
+  const carpetaVacia =
     !isLoadingContent &&
     !contentError &&
     subfolders.length === 0 &&
-    files.length === 0;
+    files.length === 0 &&
+    activeFilterCount === 0;
   const shouldShowFilesSection =
-    !contentError && (Boolean(folderIdFromUrl || currentFolder) || isGlobalFilesView);
+    !contentError &&
+    !carpetaVacia &&
+    (Boolean(folderIdFromUrl || currentFolder) || isGlobalFilesView);
   const shouldShowFileGridEmptyMessage =
     !isLoadingContent &&
     !contentError &&
@@ -402,18 +415,14 @@ function LibraryHomePage() {
     !contentError &&
     (folderIdFromUrl || currentFolder || isGlobalFilesView) &&
     pagination.totalPages > 1;
-  const activeFilterCount = countActiveFilters({
-    searchTerm,
-    filterFileType,
-    filterTags,
-    sortBy,
-    sortOrder,
-  });
+  const mostrarCarpetas =
+    !contentError && (subfolders.length > 0 || (isLoadingContent && !currentFolder));
 
   const pageFileIds = (files || []).map((file) => file._id);
   const selectedOnPage = pageFileIds.filter((id) => selectedFileIds.has(id)).length;
   const allPageFilesSelected =
     pageFileIds.length > 0 && selectedOnPage === pageFileIds.length;
+  const totalSeleccionados = selectedFileIds.size + selectedFolderIds.size;
 
   const openSearchPalette = () => {
     if (typeof window !== "undefined" && typeof window.__openSearch === "function") {
@@ -421,358 +430,480 @@ function LibraryHomePage() {
     }
   };
 
-  return (
-    <div className="page-shell pb-24 md:pb-12">
-      <MobileTopBar
-        user={user}
-        currentFolderName={currentFolder ? mainTitle : ""}
-        canGoBack={canGoBack}
-        onBack={handleBackClick}
-        onOpenDrawer={() => setMobileDrawerOpen(true)}
-        onOpenSearch={openSearchPalette}
-      />
-      <MobileDrawer
-        open={mobileDrawerOpen}
-        onClose={() => setMobileDrawerOpen(false)}
-        user={user}
-        onLogout={logout}
-      />
-      <MobileFAB
-        canCreateFolders={user?.role !== "usuario"}
-        inFolder={Boolean(currentFolder)}
-        onCreateFolder={() => setIsCreateFolderModalOpen(true)}
-        onUpload={() => setIsUploadModalOpen(true)}
-        onAddLink={() => setIsAddLinkModalOpen(true)}
-      />
+  // Lo que hay aquí, dicho en una línea bajo el título.
+  const contar = (n, uno, varios) => `${n} ${n === 1 ? uno : varios}`;
+  let resumen = "";
+  if (!isLoadingContent && !contentError) {
+    if (enCarpeta) {
+      resumen = carpetaVacia
+        ? "Carpeta vacía"
+        : [
+            subfolders.length ? contar(subfolders.length, "carpeta", "carpetas") : "",
+            contar(totalArchivos, "archivo o enlace", "archivos y enlaces"),
+          ]
+            .filter(Boolean)
+            .join(" · ");
+    } else if (isGlobalFilesView) {
+      resumen = `${contar(totalArchivos, "resultado", "resultados")} en toda la biblioteca`;
+    } else {
+      resumen = `${contar(subfolders.length, "carpeta", "carpetas")}. Entra a una para ver o subir archivos.`;
+    }
+  }
 
-      <div className="space-y-4 md:space-y-6">
-        <LibraryHeader
-          canGoBack={canGoBack}
-          handleBackClick={handleBackClick}
-          currentFolderName={mainTitle}
+  const textoVacioArchivos = isGlobalFilesView
+    ? "Nada en la biblioteca coincide con estos filtros."
+    : activeFilterCount > 0
+    ? "Ningún archivo de esta carpeta coincide con los filtros."
+    : "Esta carpeta aún no tiene archivos ni enlaces.";
+  const accionVacioArchivos =
+    activeFilterCount > 0 ? (
+      <button type="button" onClick={resetFilters} className="app-button-secondary">
+        <Icono nombre="cerrar" />
+        Quitar filtros
+      </button>
+    ) : null;
+
+  // Arrastrar archivos desde el computador hasta la carpeta abre «Subir
+  // archivos» con ellos en la cola. Solo dentro de una carpeta (en el
+  // inicio no hay dónde dejarlos) y con la ventana de subida cerrada (ella
+  // tiene su propia zona).
+  const traeArchivos = (event) =>
+    Array.from(event.dataTransfer?.types || []).includes("Files");
+  const alEntrarArrastre = (event) => {
+    if (!puedeSoltar || !traeArchivos(event)) return;
+    event.preventDefault();
+    profundidadArrastre.current += 1;
+    setArrastrando(true);
+  };
+  const alArrastrarEncima = (event) => {
+    if (!puedeSoltar || !traeArchivos(event)) return;
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+  };
+  const alSalirArrastre = (event) => {
+    if (!puedeSoltar || !traeArchivos(event)) return;
+    profundidadArrastre.current = Math.max(0, profundidadArrastre.current - 1);
+    if (profundidadArrastre.current === 0) setArrastrando(false);
+  };
+  const alSoltar = (event) => {
+    if (!puedeSoltar || !traeArchivos(event)) return;
+    event.preventDefault();
+    profundidadArrastre.current = 0;
+    setArrastrando(false);
+    const soltados = Array.from(event.dataTransfer.files || []);
+    if (soltados.length) abrirSubida(soltados);
+  };
+
+  return (
+    <div
+      className="min-h-screen"
+      onDragEnter={alEntrarArrastre}
+      onDragOver={alArrastrarEncima}
+      onDragLeave={alSalirArrastre}
+      onDrop={alSoltar}
+    >
+      <LibraryHeader user={user} logout={logout} />
+
+      <div className="page-shell md:pt-7">
+        <MobileTopBar
           user={user}
-          currentFolder={currentFolder}
-          openCreateFolderModal={() => setIsCreateFolderModalOpen(true)}
-          openUploadModal={() => setIsUploadModalOpen(true)}
-          openAddLinkModal={() => setIsAddLinkModalOpen(true)}
-          logout={logout}
+          currentFolderName={currentFolder ? mainTitle : ""}
+          canGoBack={canGoBack}
+          onBack={handleBackClick}
+          onOpenDrawer={() => setMobileDrawerOpen(true)}
+          onOpenSearch={openSearchPalette}
+        />
+        <MobileDrawer
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
+          user={user}
+          onLogout={logout}
+        />
+        <MobileFAB
+          canCreateFolders={canCreateFolders}
+          inFolder={enCarpeta}
+          onCreateFolder={() => setIsCreateFolderModalOpen(true)}
+          onUpload={() => abrirSubida()}
+          onAddLink={() => setIsAddLinkModalOpen(true)}
         />
 
-        <AnnouncementBanner />
+        <main id="contenido">
+          <LibraryPageHeading
+            folderId={folderIdFromUrl}
+            title={mainTitle}
+            resumen={resumen}
+            inFolder={enCarpeta}
+            canCreateFolders={canCreateFolders}
+            onUpload={() => abrirSubida()}
+            onAddLink={() => setIsAddLinkModalOpen(true)}
+            onCreateFolder={() => setIsCreateFolderModalOpen(true)}
+          />
 
-        {!folderIdFromUrl && (
-          <RecentUploadsPanel user={user} onPreviewClick={setPreviewFile} />
-        )}
+          <div className="space-y-4">
+            <AnnouncementBanner />
 
-        {folderIdFromUrl && <Breadcrumbs folderId={folderIdFromUrl} />}
+            {user?.role === "admin" && pendingCount > 0 && (
+              <div className="notice flex flex-wrap items-center justify-between gap-3">
+                <span className="flex items-center gap-2 text-sm font-semibold text-warn-ink">
+                  <Icono nombre="aviso" />
+                  {pendingCount === 1
+                    ? "Hay 1 archivo esperando tu aprobación."
+                    : `Hay ${pendingCount} archivos esperando tu aprobación.`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => navigate("/admin/pending")}
+                  className="app-button-secondary btn-sm"
+                >
+                  Revisar
+                </button>
+              </div>
+            )}
 
-        <section className="glass-panel rounded-[20px] px-3 py-3 sm:rounded-[26px] sm:px-4 sm:py-4">
-          <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="hidden flex-wrap gap-2 sm:flex">
-              <StatPill label="carpetas" value={subfolders.length} />
-              <StatPill label="recursos" value={pagination.totalItems || files.length} />
-              <StatPill label={activeFilterCount === 1 ? "filtro" : "filtros"} value={activeFilterCount} />
-            </div>
+            {!folderIdFromUrl && (
+              <RecentUploadsPanel user={user} onPreviewClick={setPreviewFile} />
+            )}
 
-            <div className="flex w-full flex-col gap-2 sm:flex-row lg:max-w-[520px]">
-              <label className="relative flex-1">
-                <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[var(--text-soft)]">
-                  <SearchIcon />
+            {/* La barra de la vista: filtrar lo que se ve, más filtros, cómo
+                se muestra y la selección. Buscar en TODA la biblioteca es
+                Ctrl K (arriba). */}
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+              <label className="relative min-w-0 flex-1">
+                <span className="solo-lector">
+                  {currentFolder ? "Filtrar en esta carpeta" : "Filtrar en toda la biblioteca"}
+                </span>
+                <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted">
+                  <Icono nombre="filtros" />
                 </span>
                 <input
-                  type="text"
+                  type="search"
                   value={searchTerm}
                   onChange={(event) => handleFilterChange("searchTerm", event.target.value)}
                   placeholder={
-                    currentFolder
-                      ? "Filtrar en esta carpeta..."
-                      : "Filtrar en toda la biblioteca..."
+                    currentFolder ? "Filtrar en esta carpeta…" : "Filtrar en toda la biblioteca…"
                   }
                   className="app-input app-input-with-icon"
                 />
-                {!searchTerm && (
-                  <span className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 text-[10px] uppercase tracking-wide text-[var(--text-soft)] sm:block">
-                    ⌘K · buscar global
-                  </span>
-                )}
               </label>
-              <button
-                type="button"
-                onClick={() => setIsFilterPanelOpen((prev) => !prev)}
-                className="app-button-secondary whitespace-nowrap !min-h-[44px]"
-              >
-                {isFilterPanelOpen ? "Ocultar filtros" : "Filtros"}
-              </button>
-            </div>
-          </div>
-        </section>
-
-        {contentError && <div className="status-error">{contentError}</div>}
-
-        {user && user.role !== "usuario" && (
-          <section
-            aria-label="Selección de archivos"
-            className="rounded-[20px] bg-white/70 px-4 py-2 shadow-sm"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-3">
-                <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
-                  <input
-                    type="checkbox"
-                    checked={selectionMode}
-                    onChange={(e) => {
-                      if (!e.target.checked) exitSelectionMode();
-                      else setSelectionMode(true);
-                    }}
-                  />
-                  Modo selección
-                </label>
-                {selectionMode && pageFileIds.length > 0 && (
-                  <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
-                    <input
-                      type="checkbox"
-                      checked={allPageFilesSelected}
-                      ref={(el) => {
-                        if (el) {
-                          el.indeterminate = selectedOnPage > 0 && !allPageFilesSelected;
-                        }
-                      }}
-                      onChange={toggleSelectAllFiles}
-                    />
-                    Seleccionar todo
-                  </label>
-                )}
-                {selectionMode && (
-                  <span
-                    className="text-xs text-[var(--text-muted)]"
-                    aria-live="polite"
-                  >
-                    {selectedFileIds.size + selectedFolderIds.size} seleccionados
-                  </span>
-                )}
-              </div>
-              {selectionMode && (selectedFileIds.size + selectedFolderIds.size > 0) && (
-                <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    onClick={clearSelection}
-                    className="app-button-ghost"
-                  >
-                    Limpiar
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleDownloadZip}
-                    disabled={selectedFileIds.size === 0 || isZipDownloading}
-                    aria-busy={isZipDownloading}
-                    className={`app-button-secondary ${
-                      selectedFileIds.size === 0 || isZipDownloading
-                        ? "cursor-not-allowed opacity-50"
-                        : ""
-                    }`}
-                  >
-                    {isZipDownloading
-                      ? "Preparando .zip..."
-                      : "Descargar seleccionados (.zip)"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={openMoveModalForSelection}
-                    className="app-button-primary"
-                  >
-                    Mover seleccionados
-                  </button>
-                </div>
-              )}
-            </div>
-            {selectionMode && selectedFolderIds.size > 0 && (
-              <p className="mt-1 text-xs text-[var(--text-muted)]">
-                Las carpetas no se incluyen en el .zip: solo los archivos seleccionados.
-              </p>
-            )}
-            {zipError && (
-              <div className="status-error mt-2" role="alert">
-                {zipError}
-              </div>
-            )}
-          </section>
-        )}
-
-        {user?.role === "admin" && pendingCount > 0 && (
-          <button
-            type="button"
-            onClick={() => navigate("/admin/pending")}
-            className="w-full rounded-[20px] bg-yellow-50 px-4 py-3 text-left text-sm font-semibold text-yellow-900 shadow-sm hover:bg-yellow-100"
-          >
-            ⚠ Hay {pendingCount} archivo{pendingCount === 1 ? "" : "s"} pendiente
-            {pendingCount === 1 ? "" : "s"} de aprobación. Ir al panel →
-          </button>
-        )}
-
-        {isFilterPanelOpen && (
-          <LibraryFilterPanel
-            filters={{
-              searchTerm,
-              fileType: filterFileType,
-              tags: filterTags,
-              sortBy,
-              sortOrder,
-            }}
-            onFilterChange={handleFilterChange}
-            availableTags={availableTags}
-            onReset={resetFilters}
-          />
-        )}
-
-        <section className="soft-panel rounded-[30px] p-5 sm:p-6">
-          <div className="mb-5 flex flex-col gap-3 border-b border-[var(--line-soft)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-            <div>
-              <h3 className="text-lg font-semibold text-[var(--text-main)]">
-                {currentFolder ? "Subcarpetas de trabajo" : "Estructura principal"}
-              </h3>
-            </div>
-            <div className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--text-muted)] shadow-sm">
-              {subfolders.length} carpeta{subfolders.length === 1 ? "" : "s"}
-            </div>
-          </div>
-
-          <LibraryFolderGrid
-            folders={subfolders}
-            isLoading={isLoadingContent && !currentFolder}
-            onFolderClick={handleFolderClick}
-            onDeleteClick={openConfirmModal}
-            onEditClick={openEditModal}
-            onMoveClick={openMoveModalForFolder}
-            onSubscribeClick={handleSubscribeClick}
-            subscribedIds={new Set(subscriptions.keys())}
-            user={user}
-            selectable={selectionMode}
-            selectedIds={selectedFolderIds}
-            onToggleSelected={toggleFolderSelected}
-          />
-
-          {showEmptyFolderMessage && !isLoadingContent && (
-            <div className="rounded-[24px] border border-dashed border-[var(--line-soft)] bg-white/55 px-6 py-10 text-center text-[var(--text-muted)]">
-              {folderIdFromUrl || currentFolder
-                ? "Esta carpeta aún no tiene subcarpetas ni archivos."
-                : "Todavía no hay carpetas raíz creadas."}
-            </div>
-          )}
-        </section>
-
-        {shouldShowFilesSection && (
-          <section className="soft-panel rounded-[30px] p-5 sm:p-6">
-            <div className="mb-5 flex flex-col gap-3 border-b border-[var(--line-soft)] pb-4 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <h3 className="text-lg font-semibold text-[var(--text-main)]">
-                  {isGlobalFilesView ? "Resultados en toda la biblioteca" : "Archivos y enlaces"}
-                </h3>
-              </div>
               <div className="flex flex-wrap items-center gap-2">
-                <div className="inline-flex overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-xs">
+                <button
+                  type="button"
+                  onClick={() => setIsFilterPanelOpen((prev) => !prev)}
+                  aria-expanded={isFilterPanelOpen}
+                  aria-controls="filter-panel"
+                  className="app-button-secondary"
+                >
+                  <Icono nombre="filtros" />
+                  Filtros
+                  {activeFilterCount > 0 && (
+                    <span className="badge badge-info !py-0">{activeFilterCount}</span>
+                  )}
+                </button>
+                {shouldShowFilesSection && (
+                  <div className="seg" role="group" aria-label="Cómo mostrar los archivos">
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("grid")}
+                      aria-pressed={viewMode !== "list"}
+                      aria-label="Ver en tarjetas"
+                    >
+                      <Icono nombre="grilla" tamano={15} />
+                      <span className="hidden sm:inline">Tarjetas</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setViewMode("list")}
+                      aria-pressed={viewMode === "list"}
+                      aria-label="Ver en lista"
+                    >
+                      <Icono nombre="lista" tamano={15} />
+                      <span className="hidden sm:inline">Lista</span>
+                    </button>
+                  </div>
+                )}
+                {user && user.role !== "usuario" && (
                   <button
                     type="button"
-                    onClick={() => setViewMode("grid")}
-                    className={`px-3 py-1.5 font-semibold ${
-                      viewMode === "grid"
-                        ? "bg-[var(--brand)] text-white"
-                        : "text-[var(--text-muted)]"
-                    }`}
+                    onClick={() => (selectionMode ? exitSelectionMode() : setSelectionMode(true))}
+                    aria-pressed={selectionMode}
+                    className={`app-button-secondary ${selectionMode ? "!border-accent !text-accent-ink" : ""}`}
                   >
-                    Grilla
+                    <Icono nombre="seleccionar" />
+                    {selectionMode ? "Terminar selección" : "Seleccionar"}
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setViewMode("list")}
-                    className={`px-3 py-1.5 font-semibold ${
-                      viewMode === "list"
-                        ? "bg-[var(--brand)] text-white"
-                        : "text-[var(--text-muted)]"
-                    }`}
-                  >
-                    Lista
-                  </button>
-                </div>
-                <div className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-[var(--text-muted)] shadow-sm">
-                  Página {pagination.page} de {pagination.totalPages || 1}
-                </div>
+                )}
               </div>
             </div>
 
-            {viewMode === "list" ? (
-              <LibraryFileList
-                files={files}
-                isLoading={isLoadingContent && !files.length}
-                showEmptyMessage={shouldShowFileGridEmptyMessage}
-                emptyMessage={
-                  isGlobalFilesView
-                    ? "No hay documentos que coincidan en toda la biblioteca."
-                    : "Esta carpeta aún no tiene archivos o enlaces."
-                }
-                onPreviewClick={setPreviewFile}
-                onCommentsClick={setCommentsFile}
-                onFavoriteToggle={toggleFavorite}
-                favoriteIds={favoriteIds}
-                selectable={selectionMode}
-                selectedIds={selectedFileIds}
-                onToggleSelected={toggleFileSelected}
-              />
-            ) : (
-              <LibraryFileGrid
-                files={files}
-                isLoading={isLoadingContent && !files.length}
-                showEmptyMessage={shouldShowFileGridEmptyMessage}
-                emptyMessage={
-                  isGlobalFilesView
-                    ? "No hay documentos que coincidan en toda la biblioteca."
-                    : "Esta carpeta aún no tiene archivos o enlaces."
-                }
-                onDeleteClick={openConfirmModal}
-                onEditClick={openEditModal}
-                user={user}
-                selectable={selectionMode}
-                selectedIds={selectedFileIds}
-                onToggleSelected={toggleFileSelected}
-                onPreviewClick={setPreviewFile}
-                onCommentsClick={setCommentsFile}
-                onVersionsClick={setVersionsFile}
-                onFavoriteToggle={toggleFavorite}
-                favoriteIds={favoriteIds}
+            {isFilterPanelOpen && (
+              <LibraryFilterPanel
+                filters={{
+                  searchTerm,
+                  fileType: filterFileType,
+                  tags: filterTags,
+                  sortBy,
+                  sortOrder,
+                }}
+                onFilterChange={handleFilterChange}
+                availableTags={availableTags}
+                onReset={resetFilters}
               />
             )}
 
-            {showPagination && (
-              <div className="mt-6 flex flex-col gap-3 border-t border-[var(--line-soft)] pt-4 sm:flex-row sm:items-center sm:justify-between">
-                <p className="text-sm text-[var(--text-muted)]">
-                  {pagination.totalItems} elementos totales en esta vista.
-                </p>
-                <div className="flex items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
-                    disabled={!pagination.hasPrevPage || isLoadingContent}
-                    className={`app-button-ghost ${!pagination.hasPrevPage || isLoadingContent ? "cursor-not-allowed opacity-50" : ""}`}
-                  >
-                    Anterior
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setCurrentPage((prev) =>
-                        pagination.hasNextPage ? prev + 1 : prev
-                      )
-                    }
-                    disabled={!pagination.hasNextPage || isLoadingContent}
-                    className={`app-button-secondary ${!pagination.hasNextPage || isLoadingContent ? "cursor-not-allowed opacity-50" : ""}`}
-                  >
-                    Siguiente
-                  </button>
+            {selectionMode && (
+              <section
+                aria-label="Selección"
+                className="sticky top-[60px] z-20 rounded-card border border-accent/50 bg-accent-soft px-4 py-3 shadow-card md:top-[70px]"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-4">
+                    {pageFileIds.length > 0 && (
+                      <label className="flex min-h-[40px] items-center gap-2 text-sm font-semibold text-ink">
+                        <input
+                          type="checkbox"
+                          className="h-5 w-5 accent-[var(--accent)]"
+                          checked={allPageFilesSelected}
+                          ref={(el) => {
+                            if (el) {
+                              el.indeterminate = selectedOnPage > 0 && !allPageFilesSelected;
+                            }
+                          }}
+                          onChange={toggleSelectAllFiles}
+                        />
+                        Todos los archivos de esta página
+                      </label>
+                    )}
+                    <span className="text-sm text-accent-ink" aria-live="polite">
+                      {totalSeleccionados === 0
+                        ? "Marca archivos o carpetas."
+                        : contar(totalSeleccionados, "seleccionado", "seleccionados")}
+                    </span>
+                  </div>
+                  {totalSeleccionados > 0 && (
+                    <div className="flex flex-wrap gap-2">
+                      <button type="button" onClick={clearSelection} className="app-button-ghost">
+                        Desmarcar
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleDownloadZip}
+                        disabled={selectedFileIds.size === 0 || isZipDownloading}
+                        aria-busy={isZipDownloading}
+                        className="app-button-secondary"
+                      >
+                        {isZipDownloading ? (
+                          <span className="spinner" aria-hidden="true" />
+                        ) : (
+                          <Icono nombre="descargar" />
+                        )}
+                        {isZipDownloading ? "Preparando el .zip…" : "Descargar (.zip)"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openMoveModalForSelection}
+                        className="app-button-secondary"
+                      >
+                        <Icono nombre="mover" />
+                        Mover
+                      </button>
+                    </div>
+                  )}
                 </div>
+                {selectedFolderIds.size > 0 && (
+                  <p className="mt-1 text-xs text-accent-ink">
+                    Las carpetas no van en el .zip: solo los archivos marcados.
+                  </p>
+                )}
+                {zipError && (
+                  <div className="status-error mt-2" role="alert">
+                    {zipError}
+                  </div>
+                )}
+              </section>
+            )}
+
+            {contentError && (
+              <div className="status-error flex flex-wrap items-center justify-between gap-3" role="alert">
+                <span>
+                  {contentError} Revisa tu conexión e inténtalo de nuevo.
+                </span>
+                <button type="button" onClick={refreshData} className="app-button-secondary btn-sm">
+                  <Icono nombre="recargar" />
+                  Reintentar
+                </button>
               </div>
             )}
-          </section>
-        )}
+
+            {carpetaVacia && (
+              enCarpeta ? (
+                <div className="empty-state !py-12">
+                  <span className="glifo-tipo tipo-carpeta mx-auto mb-3" style={{ width: 52, height: 52 }} aria-hidden="true">
+                    <Icono nombre="subir" tamano={24} />
+                  </span>
+                  <p className="es-title">Esta carpeta está vacía</p>
+                  <p className="es-hint">
+                    Sube el primer archivo: arrástralo desde tu computador hasta esta página o usa
+                    «Subir archivos». También puedes añadir un enlace a un video o a una página.
+                  </p>
+                  <div className="mt-4 flex flex-wrap justify-center gap-2">
+                    <button type="button" onClick={() => abrirSubida()} className="app-button-secondary">
+                      <Icono nombre="subir" />
+                      Subir archivos
+                    </button>
+                    <button type="button" onClick={() => setIsAddLinkModalOpen(true)} className="app-button-ghost">
+                      <Icono nombre="enlace" />
+                      Añadir enlace
+                    </button>
+                  </div>
+                </div>
+              ) : !folderIdFromUrl ? (
+                <div className="empty-state !py-12">
+                  <p className="es-title">Todavía no hay carpetas</p>
+                  <p className="es-hint">
+                    {canCreateFolders
+                      ? "Crea la primera carpeta para empezar a ordenar el material."
+                      : "Cuando alguien comparta una carpeta contigo, aparecerá aquí."}
+                  </p>
+                  {canCreateFolders && (
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateFolderModalOpen(true)}
+                      className="app-button-secondary mt-4"
+                    >
+                      <Icono nombre="carpeta-mas" />
+                      Nueva carpeta
+                    </button>
+                  )}
+                </div>
+              ) : null
+            )}
+
+            {mostrarCarpetas && (
+              <section aria-labelledby="carpetas-titulo">
+                <div className="mb-2.5 flex items-baseline justify-between gap-3">
+                  <h2 id="carpetas-titulo" className="section-title">
+                    {currentFolder ? "Subcarpetas" : "Carpetas"}
+                  </h2>
+                  {subfolders.length > 0 && (
+                    <span className="text-xs text-muted">{subfolders.length}</span>
+                  )}
+                </div>
+                <LibraryFolderGrid
+                  folders={subfolders}
+                  isLoading={isLoadingContent && !currentFolder}
+                  onFolderClick={handleFolderClick}
+                  onDeleteClick={openConfirmModal}
+                  onEditClick={openEditModal}
+                  onMoveClick={openMoveModalForFolder}
+                  onSubscribeClick={handleSubscribeClick}
+                  subscribedIds={new Set(subscriptions.keys())}
+                  user={user}
+                  selectable={selectionMode}
+                  selectedIds={selectedFolderIds}
+                  onToggleSelected={toggleFolderSelected}
+                />
+              </section>
+            )}
+
+            {shouldShowFilesSection && (
+              <section aria-labelledby="archivos-titulo" className="pt-1">
+                <div className="mb-2.5 flex items-baseline justify-between gap-3">
+                  <h2 id="archivos-titulo" className="section-title">
+                    {isGlobalFilesView ? "Resultados en toda la biblioteca" : "Archivos y enlaces"}
+                  </h2>
+                  {pagination.totalPages > 1 && (
+                    <span className="text-xs text-muted">
+                      Página {pagination.page} de {pagination.totalPages}
+                    </span>
+                  )}
+                </div>
+
+                {viewMode === "list" ? (
+                  <LibraryFileList
+                    files={files}
+                    isLoading={isLoadingContent && !files.length}
+                    showEmptyMessage={shouldShowFileGridEmptyMessage}
+                    emptyMessage={textoVacioArchivos}
+                    emptyAction={accionVacioArchivos}
+                    onPreviewClick={setPreviewFile}
+                    onCommentsClick={setCommentsFile}
+                    onFavoriteToggle={toggleFavorite}
+                    favoriteIds={favoriteIds}
+                    selectable={selectionMode}
+                    selectedIds={selectedFileIds}
+                    onToggleSelected={toggleFileSelected}
+                  />
+                ) : (
+                  <LibraryFileGrid
+                    files={files}
+                    isLoading={isLoadingContent && !files.length}
+                    showEmptyMessage={shouldShowFileGridEmptyMessage}
+                    emptyMessage={textoVacioArchivos}
+                    emptyAction={accionVacioArchivos}
+                    onDeleteClick={openConfirmModal}
+                    onEditClick={openEditModal}
+                    user={user}
+                    selectable={selectionMode}
+                    selectedIds={selectedFileIds}
+                    onToggleSelected={toggleFileSelected}
+                    onPreviewClick={setPreviewFile}
+                    onCommentsClick={setCommentsFile}
+                    onVersionsClick={setVersionsFile}
+                    onFavoriteToggle={toggleFavorite}
+                    favoriteIds={favoriteIds}
+                  />
+                )}
+
+                {showPagination && (
+                  <nav
+                    aria-label="Páginas"
+                    className="mt-5 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-center sm:justify-between"
+                  >
+                    <p className="text-sm text-muted">
+                      {contar(pagination.totalItems, "elemento", "elementos")} en total · página{" "}
+                      {pagination.page} de {pagination.totalPages}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCurrentPage((prev) => Math.max(prev - 1, 1))}
+                        disabled={!pagination.hasPrevPage || isLoadingContent}
+                        className="app-button-secondary"
+                      >
+                        <Icono nombre="atras" />
+                        Anterior
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setCurrentPage((prev) => (pagination.hasNextPage ? prev + 1 : prev))
+                        }
+                        disabled={!pagination.hasNextPage || isLoadingContent}
+                        className="app-button-secondary"
+                      >
+                        Siguiente
+                        <Icono nombre="chevron-der" />
+                      </button>
+                    </div>
+                  </nav>
+                )}
+              </section>
+            )}
+          </div>
+        </main>
       </div>
+
+      {arrastrando && (
+        <div className="zona-soltar" aria-hidden="true">
+          <div>
+            <span className="glifo-tipo tipo-carpeta mx-auto mb-3" style={{ width: 52, height: 52 }}>
+              <Icono nombre="subir" tamano={24} />
+            </span>
+            <p className="font-display text-lg font-bold text-ink">Suelta para subir</p>
+            <p className="mt-1 text-sm text-muted">a «{mainTitle}»</p>
+          </div>
+        </div>
+      )}
 
       {isCreateFolderModalOpen && (
         <CreateFolderModal
@@ -787,10 +918,14 @@ function LibraryHomePage() {
       {isUploadModalOpen && (
         <UploadFileModal
           isOpen={isUploadModalOpen}
-          onClose={() => setIsUploadModalOpen(false)}
+          onClose={() => {
+            setIsUploadModalOpen(false);
+            setArchivosSoltados(null);
+          }}
           targetFolderId={folderIdFromUrl || currentFolder?._id}
           groupsToShow={groupsForForms}
           onFileUploaded={refreshData}
+          initialFiles={archivosSoltados}
         />
       )}
 

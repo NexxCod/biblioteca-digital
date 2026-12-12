@@ -5,6 +5,8 @@ import LibraryFileGrid from "../components/LibraryFileGrid";
 import LibraryFileList from "../components/LibraryFileList";
 import FilePreviewModal from "../components/Modals/FilePreviewModal";
 import CommentsModal from "../components/Modals/CommentsModal";
+import LibraryHeader from "../components/LibraryHeader";
+import Icono from "../components/Icono";
 import MobileTopBar from "../components/Mobile/MobileTopBar";
 import MobileDrawer from "../components/Mobile/MobileDrawer";
 import favoritesService from "../services/favoritesService";
@@ -34,7 +36,12 @@ function RecentFilesPage() {
         : await fileService.listRecent();
       setFiles(data || []);
     } catch (err) {
-      setError(err?.response?.data?.message || err?.message || "Error.");
+      setError(
+        err?.response?.data?.message ||
+          (favoritesView
+            ? "No se pudieron cargar tus favoritos. Revisa tu conexión e inténtalo de nuevo."
+            : "No se pudieron cargar tus recientes. Revisa tu conexión e inténtalo de nuevo.")
+      );
     } finally {
       setIsLoading(false);
     }
@@ -47,7 +54,10 @@ function RecentFilesPage() {
   if (!user) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <p className="text-sm">Cargando...</p>
+        <p className="flex items-center gap-2 text-muted" role="status">
+          <span className="spinner" aria-hidden="true" />
+          Cargando…
+        </p>
       </div>
     );
   }
@@ -58,143 +68,94 @@ function RecentFilesPage() {
     }
   };
 
-  return (
-    <div className="page-shell pb-16 md:pb-12">
-      <MobileTopBar
-        user={user}
-        currentFolderName="Recientes"
-        canGoBack
-        onBack={() => navigate("/")}
-        onOpenDrawer={() => setMobileDrawerOpen(true)}
-        onOpenSearch={openSearchPalette}
-      />
-      <MobileDrawer
-        open={mobileDrawerOpen}
-        onClose={() => setMobileDrawerOpen(false)}
-        user={user}
-        onLogout={logout}
-      />
+  const titulo = favoritesView ? "Mis favoritos" : "Abiertos hace poco";
+  const textoVacio = favoritesView
+    ? "Aún no tienes favoritos. Marca con la estrella los archivos que más usas y quedarán aquí, a un clic."
+    : "Aún no has abierto ningún archivo. Lo que abras o mires en vista previa quedará aquí.";
 
-      <div className="space-y-5">
-        <section className="glass-panel hidden rounded-[26px] px-4 py-4 sm:px-5 md:block">
-          <div className="flex items-center justify-between">
+  return (
+    <div className="min-h-screen">
+      <LibraryHeader user={user} logout={logout} />
+
+      <div className="page-shell md:pt-7">
+        <MobileTopBar
+          user={user}
+          currentFolderName={favoritesView ? "Favoritos" : "Recientes"}
+          rotulo="Biblioteca"
+          canGoBack
+          onBack={() => navigate("/")}
+          onOpenDrawer={() => setMobileDrawerOpen(true)}
+          onOpenSearch={openSearchPalette}
+        />
+        <MobileDrawer
+          open={mobileDrawerOpen}
+          onClose={() => setMobileDrawerOpen(false)}
+          user={user}
+          onLogout={logout}
+        />
+
+        <main id="contenido">
+          <div className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between">
             <div>
-              <button
-                type="button"
-                onClick={() => navigate("/")}
-                className="app-button-ghost mb-2"
-              >
-                ← Biblioteca
-              </button>
-              <h1 className="text-xl font-semibold text-[var(--text-main)]">
-                {favoritesView ? "Mis favoritos" : "Recientes"}
-              </h1>
-              <p className="text-sm text-[var(--text-muted)]">
+              <p className="rotulo">Recientes y favoritos</p>
+              <h1 className="mt-1 hidden text-[27px] font-bold leading-tight text-ink md:block">{titulo}</h1>
+              <p className="mt-0.5 text-sm text-muted">
                 {favoritesView
-                  ? "Archivos que marcaste con estrella."
-                  : "Últimos archivos que abriste o previsualizaste."}
+                  ? "Los archivos que marcaste con estrella."
+                  : "Los últimos archivos que abriste o miraste en vista previa."}
               </p>
             </div>
-            <div className="inline-flex overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-xs">
-              <button
-                type="button"
-                onClick={() => setFavoritesView(false)}
-                className={`px-3 py-1.5 font-semibold ${
-                  !favoritesView
-                    ? "bg-[var(--brand)] text-white"
-                    : "text-[var(--text-muted)]"
-                }`}
-              >
+          </div>
+
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+            <div className="seg" role="group" aria-label="Qué mostrar">
+              <button type="button" onClick={() => setFavoritesView(false)} aria-pressed={!favoritesView}>
+                <Icono nombre="reloj" tamano={15} />
                 Recientes
               </button>
-              <button
-                type="button"
-                onClick={() => setFavoritesView(true)}
-                className={`px-3 py-1.5 font-semibold ${
-                  favoritesView
-                    ? "bg-[var(--brand)] text-white"
-                    : "text-[var(--text-muted)]"
-                }`}
-              >
+              <button type="button" onClick={() => setFavoritesView(true)} aria-pressed={favoritesView}>
+                <Icono nombre="estrella" tamano={15} />
                 Favoritos
               </button>
             </div>
-          </div>
-        </section>
-
-        {/* Toggle visible en mobile (en desktop ya va dentro del glass-panel) */}
-        <div className="flex items-center justify-between md:hidden">
-          <p className="text-xs text-[var(--text-muted)]">
-            {favoritesView
-              ? "Archivos marcados con estrella."
-              : "Últimos archivos que abriste."}
-          </p>
-          <div className="inline-flex overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-xs">
-            <button
-              type="button"
-              onClick={() => setFavoritesView(false)}
-              className={`px-3 py-1.5 font-semibold ${
-                !favoritesView
-                  ? "bg-[var(--brand)] text-white"
-                  : "text-[var(--text-muted)]"
-              }`}
-            >
-              Recientes
-            </button>
-            <button
-              type="button"
-              onClick={() => setFavoritesView(true)}
-              className={`px-3 py-1.5 font-semibold ${
-                favoritesView
-                  ? "bg-[var(--brand)] text-white"
-                  : "text-[var(--text-muted)]"
-              }`}
-            >
-              Favoritos
-            </button>
-          </div>
-        </div>
-
-        {error && <p className="status-error">{error}</p>}
-
-        <section className="soft-panel rounded-[24px] p-4 sm:p-5">
-          <div className="mb-4 flex items-center justify-end">
-            <div className="inline-flex overflow-hidden rounded-full border border-[var(--line-soft)] bg-white text-xs">
+            <div className="seg" role="group" aria-label="Cómo mostrar los archivos">
               <button
                 type="button"
                 onClick={() => setViewMode("grid")}
-                className={`px-3 py-1.5 font-semibold ${
-                  viewMode === "grid"
-                    ? "bg-[var(--brand)] text-white"
-                    : "text-[var(--text-muted)]"
-                }`}
+                aria-pressed={viewMode !== "list"}
+                aria-label="Ver en tarjetas"
               >
-                Grilla
+                <Icono nombre="grilla" tamano={15} />
+                <span className="hidden sm:inline">Tarjetas</span>
               </button>
               <button
                 type="button"
                 onClick={() => setViewMode("list")}
-                className={`px-3 py-1.5 font-semibold ${
-                  viewMode === "list"
-                    ? "bg-[var(--brand)] text-white"
-                    : "text-[var(--text-muted)]"
-                }`}
+                aria-pressed={viewMode === "list"}
+                aria-label="Ver en lista"
               >
-                Lista
+                <Icono nombre="lista" tamano={15} />
+                <span className="hidden sm:inline">Lista</span>
               </button>
             </div>
           </div>
+
+          {error && (
+            <div className="status-error mb-4 flex flex-wrap items-center justify-between gap-3" role="alert">
+              <span>{error}</span>
+              <button type="button" onClick={load} className="app-button-secondary btn-sm">
+                <Icono nombre="recargar" />
+                Reintentar
+              </button>
+            </div>
+          )}
 
           {viewMode === "list" ? (
             <LibraryFileList
               files={files}
               isLoading={isLoading}
-              showEmptyMessage={!isLoading && files.length === 0}
-              emptyMessage={
-                favoritesView
-                  ? "Aún no tienes favoritos. Marca con ⭐ los archivos que más usas."
-                  : "Aún no has abierto ningún archivo."
-              }
+              showEmptyMessage={!isLoading && !error && files.length === 0}
+              emptyMessage={textoVacio}
               onPreviewClick={setPreviewFile}
               onCommentsClick={setCommentsFile}
               onFavoriteToggle={toggleFavorite}
@@ -204,12 +165,8 @@ function RecentFilesPage() {
             <LibraryFileGrid
               files={files}
               isLoading={isLoading}
-              showEmptyMessage={!isLoading && files.length === 0}
-              emptyMessage={
-                favoritesView
-                  ? "Aún no tienes favoritos. Marca con ⭐ los archivos que más usas."
-                  : "Aún no has abierto ningún archivo."
-              }
+              showEmptyMessage={!isLoading && !error && files.length === 0}
+              emptyMessage={textoVacio}
               user={user}
               onPreviewClick={setPreviewFile}
               onCommentsClick={setCommentsFile}
@@ -217,7 +174,7 @@ function RecentFilesPage() {
               favoriteIds={favoriteIds}
             />
           )}
-        </section>
+        </main>
       </div>
 
       {previewFile && (

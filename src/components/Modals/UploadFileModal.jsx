@@ -34,12 +34,51 @@ const formatBytes = (bytes) => {
   return `${(bytes / Math.pow(k, i)).toFixed(1)} ${sizes[i]}`;
 };
 
+// Una entrada de la cola por archivo: los que pasan del tamaño máximo entran
+// ya marcados con su error, para que se vea por qué no se suben.
+function crearItems(filesList, { maxFileSizeMb, notifyDefaultEnabled }) {
+  const maxBytes = (maxFileSizeMb || 1024) * 1024 * 1024;
+  return Array.from(filesList || []).map((file) =>
+    file.size > maxBytes
+      ? {
+          id: generateQueueId(),
+          file,
+          status: STATUS.ERROR,
+          errorMessage: `Excede el tamaño máximo (${maxFileSizeMb} MB).`,
+          progress: 0,
+          description: "",
+          tags: "",
+          groupId: "",
+          notifyOnReady: false,
+        }
+      : {
+          id: generateQueueId(),
+          file,
+          status: STATUS.PENDING,
+          progress: 0,
+          errorMessage: "",
+          description: "",
+          tags: "",
+          groupId: "",
+          notifyOnReady: Boolean(notifyDefaultEnabled),
+          // Resolución de conflicto si ya existe un archivo con el mismo
+          // nombre en la carpeta destino (subido por el mismo usuario).
+          conflict: null, // { existingFile } cuando se detecta
+          resolution: "upload", // "upload" | "replace" | "duplicate" | "rename"
+          renameTo: "",
+        }
+  );
+}
+
 function UploadFileModal({
   isOpen,
   onClose,
   targetFolderId,
   groupsToShow,
   onFileUploaded,
+  // Archivos soltados sobre la página de la carpeta: entran a la cola al
+  // abrir, ya con el tamaño máximo vigente, como si se hubieran elegido aquí.
+  initialFiles = null,
 }) {
   const [queue, setQueue] = useState([]);
   const [sharedMode, setSharedMode] = useState(true);
@@ -78,15 +117,24 @@ function UploadFileModal({
           notifyDefaultEnabled: Boolean(data.notifyDefaultEnabled),
         });
         setSharedNotify(Boolean(data.notifyDefaultEnabled));
+        return {
+          maxFileSizeMb: data.maxFileSizeMb || 1024,
+          notifyDefaultEnabled: Boolean(data.notifyDefaultEnabled),
+        };
       })
       .catch(() => {
-        if (cancelled) return;
+        if (cancelled) return null;
         setSharedNotify(false);
+        return { maxFileSizeMb: 1024, notifyDefaultEnabled: false };
+      })
+      .then((limites) => {
+        if (cancelled || !limites || !initialFiles?.length) return;
+        setQueue(crearItems(initialFiles, limites));
       });
     return () => {
       cancelled = true;
     };
-  }, [isOpen]);
+  }, [isOpen, initialFiles]);
 
   // Detecta colisiones de nombre apenas se añaden archivos a la cola
   useEffect(() => {
@@ -137,51 +185,11 @@ function UploadFileModal({
     [settings.directUploadThresholdMb]
   );
 
-  const maxFileSizeBytes = useMemo(
-    () => (settings.maxFileSizeMb || 1024) * 1024 * 1024,
-    [settings.maxFileSizeMb]
-  );
-
   const addFilesToQueue = (filesList) => {
     const files = Array.from(filesList || []);
     if (!files.length) return;
     setGlobalError("");
-    setQueue((prev) => {
-      const next = [...prev];
-      for (const file of files) {
-        if (file.size > maxFileSizeBytes) {
-          next.push({
-            id: generateQueueId(),
-            file,
-            status: STATUS.ERROR,
-            errorMessage: `Excede el tamaño máximo (${settings.maxFileSizeMb} MB).`,
-            progress: 0,
-            description: "",
-            tags: "",
-            groupId: "",
-            notifyOnReady: false,
-          });
-          continue;
-        }
-        next.push({
-          id: generateQueueId(),
-          file,
-          status: STATUS.PENDING,
-          progress: 0,
-          errorMessage: "",
-          description: "",
-          tags: "",
-          groupId: "",
-          notifyOnReady: settings.notifyDefaultEnabled,
-          // Resolución de conflicto si ya existe un archivo con el mismo
-          // nombre en la carpeta destino (subido por el mismo usuario).
-          conflict: null, // { existingFile } cuando se detecta
-          resolution: "upload", // "upload" | "replace" | "duplicate" | "rename"
-          renameTo: "",
-        });
-      }
-      return next;
-    });
+    setQueue((prev) => [...prev, ...crearItems(files, settings)]);
   };
 
   const updateItem = (id, patch) =>
@@ -391,33 +399,33 @@ function UploadFileModal({
           }}
           onDragLeave={() => setIsDragging(false)}
           onDrop={handleDrop}
-          className={`rounded-[20px] border-2 border-dashed px-5 py-6 text-center transition-colors ${
+          className={`rounded-card border-2 border-dashed px-5 py-6 text-center transition-colors ${
             isDragging
-              ? "border-[var(--brand)] bg-[var(--brand-soft)]"
-              : "border-[var(--line-soft)] bg-white/60"
+              ? "border-accent bg-accent-soft"
+              : "border-line bg-surface-2"
           }`}
         >
-          <p className="text-sm text-[var(--text-muted)]">
+          <p className="text-sm text-muted">
             Arrastra archivos aquí o
           </p>
-          <label className="mt-2 inline-flex cursor-pointer items-center gap-2 rounded-full bg-[var(--brand)] px-4 py-2 text-sm font-semibold text-white hover:opacity-90">
-            Seleccionar
+          <label className="app-button-secondary mt-2 cursor-pointer focus-within:outline-2 focus-within:outline-offset-2 focus-within:outline-[var(--accent)]">
+            Elegir archivos
             <input
               type="file"
               multiple
-              className="hidden"
+              className="solo-lector"
               onChange={(e) => addFilesToQueue(e.target.files)}
             />
           </label>
-          <p className="mt-3 text-xs text-[var(--text-soft)]">
-            Tamaño máximo por archivo: {settings.maxFileSizeMb} MB. Archivos &gt;{" "}
-            {settings.directUploadThresholdMb} MB se suben directo a Google.
+          <p className="mt-3 text-xs text-muted">
+            Tamaño máximo por archivo: {settings.maxFileSizeMb} MB. Los de más de{" "}
+            {settings.directUploadThresholdMb} MB se suben directo a Google Drive.
           </p>
         </div>
 
         {queue.length > 0 && (
-          <div className="flex items-center justify-between rounded-full bg-white/70 px-4 py-2 shadow-sm">
-            <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+          <div className="flex items-center justify-between rounded-full bg-card px-4 py-2 shadow-sm">
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={sharedMode}
@@ -425,14 +433,14 @@ function UploadFileModal({
               />
               Aplicar misma descripción/etiquetas/grupo a todos
             </label>
-            <span className="text-xs text-[var(--text-soft)]">
+            <span className="text-xs text-muted">
               {queue.length} archivo{queue.length === 1 ? "" : "s"}
             </span>
           </div>
         )}
 
         {queue.length > 0 && sharedMode && (
-          <div className="space-y-3 rounded-[20px] bg-white/70 px-4 py-4 shadow-sm">
+          <div className="space-y-3 rounded-card bg-card px-4 py-4 shadow-sm">
             <div>
               <label className="field-label">Descripción</label>
               <textarea
@@ -469,7 +477,7 @@ function UploadFileModal({
                 </select>
               </div>
             </div>
-            <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+            <label className="flex items-center gap-2 text-sm text-ink">
               <input
                 type="checkbox"
                 checked={sharedNotify}
@@ -498,7 +506,7 @@ function UploadFileModal({
         {globalError && <p className="status-error">{globalError}</p>}
 
         <div className="flex flex-col-reverse items-stretch gap-2 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-xs text-[var(--text-muted)]">
+          <p className="text-xs text-muted">
             {hasPending &&
               "Algunos archivos quedaron pendientes de aprobación por su tipo."}
             {hasErrors && " Revisa los errores y reintenta."}
@@ -548,21 +556,21 @@ function QueueItem({
     [STATUS.ERROR]: "Error",
   };
   const colorByStatus = {
-    [STATUS.PENDING]: "bg-gray-100 text-gray-700",
-    [STATUS.UPLOADING]: "bg-blue-100 text-blue-800",
-    [STATUS.SUCCESS]: "bg-green-100 text-green-800",
-    [STATUS.REJECTED_PENDING]: "bg-yellow-100 text-yellow-800",
-    [STATUS.ERROR]: "bg-red-100 text-red-800",
+    [STATUS.PENDING]: "bg-surface-2 text-ink",
+    [STATUS.UPLOADING]: "bg-info-bg text-info-ink",
+    [STATUS.SUCCESS]: "bg-ok-bg text-ok-ink",
+    [STATUS.REJECTED_PENDING]: "bg-warn-bg text-warn-ink",
+    [STATUS.ERROR]: "bg-danger-bg text-danger-ink",
   };
 
   return (
-    <div className="rounded-[16px] bg-white/80 px-3 py-3 shadow-sm">
+    <div className="rounded-card bg-card px-3 py-3 shadow-sm">
       <div className="flex items-center justify-between gap-3">
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium text-[var(--text-main)]">
+          <p className="truncate text-sm font-medium text-ink">
             {item.file.name}
           </p>
-          <p className="text-xs text-[var(--text-soft)]">
+          <p className="text-xs text-muted">
             {formatBytes(item.file.size)}
           </p>
         </div>
@@ -579,7 +587,7 @@ function QueueItem({
             <button
               type="button"
               onClick={onRemove}
-              className="text-xs text-[var(--text-muted)] hover:text-red-600"
+              className="text-xs text-muted hover:text-danger"
             >
               Quitar
             </button>
@@ -588,7 +596,7 @@ function QueueItem({
           <button
             type="button"
             onClick={onRetry}
-            className="text-xs text-blue-600 hover:underline"
+            className="text-xs text-info-ink hover:underline"
           >
             Reintentar
           </button>
@@ -596,16 +604,16 @@ function QueueItem({
       </div>
 
       {item.status === STATUS.UPLOADING && (
-        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[rgba(24,49,45,0.1)]">
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
           <div
-            className="h-1.5 rounded-full bg-[var(--brand)] transition-all"
+            className="h-1.5 rounded-full bg-accent transition-all"
             style={{ width: `${item.progress}%` }}
           />
         </div>
       )}
 
       {item.status === STATUS.ERROR && (
-        <p className="mt-1 text-xs text-red-600">{item.errorMessage}</p>
+        <p className="mt-1 text-xs text-danger">{item.errorMessage}</p>
       )}
 
       {item.status === STATUS.PENDING && item.conflict?.existingFile && (
@@ -640,7 +648,7 @@ function QueueItem({
               </option>
             ))}
           </select>
-          <label className="flex items-center gap-2 text-xs text-[var(--text-main)]">
+          <label className="flex items-center gap-2 text-xs text-ink">
             <input
               type="checkbox"
               checked={item.notifyOnReady}
@@ -679,11 +687,11 @@ function ConflictPicker({ item, onUpdate }) {
   ];
 
   return (
-    <div className="mt-3 rounded-[14px] border border-amber-200 bg-amber-50 px-3 py-2.5">
-      <p className="text-xs font-semibold text-amber-900">
+    <div className="mt-3 rounded-card border border-warn bg-warn-bg px-3 py-2.5">
+      <p className="text-xs font-semibold text-warn-ink">
         Ya existe un archivo tuyo con este nombre en esta carpeta
       </p>
-      <p className="mt-0.5 text-[11px] text-amber-800">
+      <p className="mt-0.5 text-[11px] text-warn-ink">
         {existing.filename}
         {existing.size
           ? ` · ${(existing.size / 1024 / 1024).toFixed(1)} MB`
@@ -696,7 +704,7 @@ function ConflictPicker({ item, onUpdate }) {
             <label
               key={opt.value}
               className={`flex cursor-pointer items-start gap-2 rounded-md px-2 py-1.5 text-xs ${
-                selected ? "bg-white" : "hover:bg-white/60"
+                selected ? "bg-card" : "hover:bg-surface-2"
               }`}
             >
               <input
@@ -706,10 +714,10 @@ function ConflictPicker({ item, onUpdate }) {
                 className="mt-0.5"
               />
               <span>
-                <span className="font-medium text-[var(--text-main)]">
+                <span className="font-medium text-ink">
                   {opt.label}
                 </span>
-                <span className="ml-1 text-[var(--text-muted)]">
+                <span className="ml-1 text-muted">
                   · {opt.hint}
                 </span>
               </span>

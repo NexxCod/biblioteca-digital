@@ -2,26 +2,27 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { format } from "date-fns";
 import notificationService from "../services/notificationService";
+import Icono from "./Icono";
 
 const POLL_INTERVAL_MS = 60 * 1000;
 
 const ICONS = {
-  file_approved: "✓",
-  file_rejected: "✕",
-  comment_new: "💬",
-  subscribed_folder_new_file: "📁",
-  announcement: "📢",
+  file_approved: "seleccionar",
+  file_rejected: "cerrar",
+  comment_new: "comentario",
+  subscribed_folder_new_file: "carpeta",
+  announcement: "info",
 };
 
 const COLORS = {
-  file_approved: "text-emerald-700",
-  file_rejected: "text-red-700",
-  comment_new: "text-blue-700",
-  subscribed_folder_new_file: "text-amber-700",
-  announcement: "text-purple-700",
+  file_approved: "text-ok-ink",
+  file_rejected: "text-danger-ink",
+  comment_new: "text-info-ink",
+  subscribed_folder_new_file: "text-warn-ink",
+  announcement: "text-violet-ink",
 };
 
-function NotificationsBell() {
+function NotificationsBell({ plano = false }) {
   const navigate = useNavigate();
   const [unread, setUnread] = useState(0);
   const [open, setOpen] = useState(false);
@@ -99,29 +100,28 @@ function NotificationsBell() {
       <button
         type="button"
         onClick={() => setOpen((p) => !p)}
-        className="relative flex h-10 w-10 items-center justify-center rounded-full bg-white/70 text-[var(--text-main)] shadow-sm hover:bg-white"
-        aria-label="Notificaciones"
+        className={`icon-btn relative ${plano ? "icon-btn-plain text-ink" : ""}`}
+        aria-label={unread > 0 ? `Avisos: ${unread} sin leer` : "Avisos"}
+        aria-expanded={open}
+        title="Avisos"
       >
-        <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-          <path d="M10 2a6 6 0 0 0-6 6v3.6L2.7 13a1 1 0 0 0 .7 1.7h13.2a1 1 0 0 0 .7-1.7L16 11.6V8a6 6 0 0 0-6-6Z" />
-          <path d="M8 16a2 2 0 0 0 4 0H8Z" />
-        </svg>
+        <Icono nombre="campana" tamano={18} />
         {unread > 0 && (
-          <span className="absolute -top-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[10px] font-bold text-white shadow-md">
+          <span className="absolute -top-1.5 -right-1.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold text-danger-on ring-2 ring-card">
             {unread > 99 ? "99+" : unread}
           </span>
         )}
       </button>
 
       {open && (
-        <div className="absolute right-0 z-50 mt-2 w-[360px] max-w-[92vw] rounded-[16px] border border-white/60 bg-white/95 shadow-2xl backdrop-blur-sm">
-          <div className="flex items-center justify-between border-b border-[var(--line-soft)] px-4 py-2.5">
-            <p className="text-sm font-semibold text-[var(--text-main)]">Notificaciones</p>
+        <div className="absolute right-0 z-50 mt-2 w-[360px] max-w-[92vw] rounded-card border border-line bg-card shadow-flotante">
+          <div className="flex items-center justify-between border-b border-line px-4 py-2.5">
+            <p className="card-title">Avisos</p>
             {unread > 0 && (
               <button
                 type="button"
                 onClick={handleMarkAll}
-                className="text-xs font-semibold text-[var(--brand)] hover:underline"
+                className="text-xs font-semibold text-accent-ink hover:underline"
               >
                 Marcar todo como leído
               </button>
@@ -129,13 +129,13 @@ function NotificationsBell() {
           </div>
           <div className="max-h-[420px] overflow-y-auto">
             {loading && (
-              <p className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
-                Cargando...
+              <p className="px-4 py-6 text-center text-xs text-muted">
+                Cargando avisos…
               </p>
             )}
             {!loading && items.length === 0 && (
-              <p className="px-4 py-6 text-center text-xs text-[var(--text-muted)]">
-                No tienes notificaciones aún.
+              <p className="px-4 py-6 text-center text-xs text-muted">
+                No tienes avisos. Si sigues una carpeta, aquí verás lo que se suba a ella.
               </p>
             )}
             {items.map((item) => (
@@ -143,28 +143,28 @@ function NotificationsBell() {
                 key={item._id}
                 type="button"
                 onClick={() => handleItemClick(item)}
-                className={`flex w-full items-start gap-3 border-b border-[var(--line-soft)] px-4 py-3 text-left transition-colors hover:bg-white ${
-                  !item.readAt ? "bg-blue-50/60" : ""
+                className={`flex w-full items-start gap-3 border-b border-line px-4 py-3 text-left transition-colors hover:bg-surface-2 ${
+                  !item.readAt ? "bg-accent-soft" : ""
                 }`}
               >
-                <span className={`text-base ${COLORS[item.type] || ""}`}>
-                  {ICONS[item.type] || "•"}
+                <span className={`mt-0.5 ${COLORS[item.type] || "text-muted"}`}>
+                  <Icono nombre={ICONS[item.type] || "info"} />
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-[var(--text-main)] line-clamp-2">
+                  <p className="text-sm font-medium text-ink line-clamp-2">
                     {item.title}
                   </p>
                   {item.body && (
-                    <p className="mt-0.5 text-xs text-[var(--text-muted)] line-clamp-2">
+                    <p className="mt-0.5 text-xs text-muted line-clamp-2">
                       {item.body}
                     </p>
                   )}
-                  <p className="mt-1 text-[10px] uppercase tracking-wide text-[var(--text-soft)]">
+                  <p className="mt-1 text-[10px] uppercase tracking-wide text-muted">
                     {format(new Date(item.createdAt), "dd/MM HH:mm")}
                   </p>
                 </div>
                 {!item.readAt && (
-                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-[var(--brand)]" />
+                  <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-accent" />
                 )}
               </button>
             ))}

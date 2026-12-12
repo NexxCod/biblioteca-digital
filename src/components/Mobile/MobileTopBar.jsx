@@ -1,60 +1,48 @@
 import React from "react";
 import NotificationsBell from "../NotificationsBell";
+import Icono from "../Icono";
 
-const MenuIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-    <path d="M4 6h16M4 12h16M4 18h16" />
-  </svg>
-);
-
-const SearchIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-    <circle cx="11" cy="11" r="7" />
-    <path d="m21 21-4.3-4.3" />
-  </svg>
-);
-
-const BackIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round">
-    <path d="M15 5l-7 7 7 7" />
-  </svg>
-);
-
+/**
+ * La barra del teléfono (bajo 768 px; en escritorio manda LibraryHeader):
+ * volver o menú, el nombre de lo que se mira y buscar. Cada control mide
+ * 44 px. Vidrio con el espectro debajo, como en escritorio.
+ */
 function MobileTopBar({
   user,
   currentFolderName,
+  rotulo,
   canGoBack,
   onBack,
   onOpenDrawer,
   onOpenSearch,
 }) {
   return (
-    <header className="sticky top-0 z-40 -mx-3 -mt-3 mb-1 flex items-center gap-2 border-b border-[var(--line-soft)] bg-[var(--panel-strong)] px-3 py-2.5 backdrop-blur-md sm:hidden">
+    <header className="topbar -mx-[14px] mb-3 flex items-center gap-1 px-2 py-1.5 md:hidden">
       {canGoBack ? (
         <button
           type="button"
           onClick={onBack}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-main)] active:bg-white/40"
+          className="icon-btn icon-btn-plain text-ink"
           aria-label="Volver"
         >
-          <BackIcon />
+          <Icono nombre="atras" tamano={22} />
         </button>
       ) : (
         <button
           type="button"
           onClick={onOpenDrawer}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-main)] active:bg-white/40"
-          aria-label="Abrir menú"
+          className="icon-btn icon-btn-plain text-ink"
+          aria-label="Abrir el menú"
         >
-          <MenuIcon />
+          <Icono nombre="menu" tamano={22} />
         </button>
       )}
 
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-[10px] font-bold uppercase tracking-[0.18em] text-[var(--text-soft)]">
-          {currentFolderName ? "Carpeta" : "Biblioteca"}
+      <div className="min-w-0 flex-1 px-1">
+        <p className="truncate text-[11px] font-semibold uppercase tracking-[0.08em] text-muted">
+          {rotulo || (currentFolderName ? "Carpeta" : "Biblioteca")}
         </p>
-        <h1 className="truncate text-base font-semibold text-[var(--text-main)]">
+        <h1 className="truncate font-display text-[17px] font-bold leading-tight text-ink">
           {currentFolderName || "Inicio"}
         </h1>
       </div>
@@ -62,23 +50,26 @@ function MobileTopBar({
       <button
         type="button"
         onClick={onOpenSearch}
-        className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-[var(--text-main)] active:bg-white/40"
-        aria-label="Buscar"
+        className="icon-btn icon-btn-plain text-ink"
+        aria-label="Buscar en la biblioteca"
       >
-        <SearchIcon />
+        <Icono nombre="buscar" tamano={21} />
       </button>
 
-      <NotificationsBell />
+      <NotificationsBell plano />
 
-      {/* Avatar al final solo cuando hay back; en home el menu ya está al inicio */}
+      {/* Con «Volver» a la izquierda, el menú pasa a la inicial de la cuenta. */}
       {canGoBack && (
         <button
           type="button"
           onClick={onOpenDrawer}
-          className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)] active:bg-white/40"
-          aria-label="Abrir menú"
+          className="icon-btn icon-btn-plain"
+          aria-label="Abrir el menú"
         >
-          <span className="text-sm font-bold">
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-full bg-accent-soft font-display text-sm font-bold text-accent-ink"
+            aria-hidden="true"
+          >
             {(user?.username || "?").slice(0, 1).toUpperCase()}
           </span>
         </button>
