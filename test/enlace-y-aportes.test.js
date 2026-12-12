@@ -229,12 +229,66 @@ test('aviso mensual: solo si N > 0, dentro de la app, sin repetirse y respetando
   assert.ok(!/emailService|sendEmail|resend/i.test(fuente));
 });
 
-test('el planificador corre el reconocimiento en los primeros 7 días, una vez por mes', async () => {
-  const { shouldRunRecognitionNow } = await import('../utils/cronWorker.js');
+test('el planificador corre el reconocimiento en los primeros 7 días, una vez por mes (si terminó bien)', async () => {
+  // Revisión independiente (main..f4f48b6), hallazgo 4: el mes se marcaba
+  // como hecho ANTES de correr; si fallaba, no se reintentaba ese mes.
+  const { shouldRunRecognitionNow, runMonthlyRecognitionOnce } = await import('../utils/cronWorker.js');
+  const silencio = { log() {}, error() {} };
+  const bien = async () => ({ mes: 'x', avisados: 1, yaAvisados: 0, errores: 0 });
   assert.equal(shouldRunRecognitionNow(new Date('2026-12-15T10:00:00Z')), false);
-  assert.equal(shouldRunRecognitionNow(new Date('2027-01-01T01:00:00Z')), true);
-  assert.equal(shouldRunRecognitionNow(new Date('2027-01-01T02:00:00Z')), false, 'una vez por mes');
+
+  const enero = new Date('2027-01-01T01:00:00Z');
+  assert.equal(shouldRunRecognitionNow(enero), true);
+  // Falla (lanza o termina con errores): el mes NO queda marcado.
+  await runMonthlyRecognitionOnce({ ahora: enero, ejecutar: async () => { throw new Error('sin base'); }, log: silencio });
+  assert.equal(shouldRunRecognitionNow(new Date('2027-01-01T02:00:00Z')), true, 'se reintenta tras un fallo');
+  await runMonthlyRecognitionOnce({ ahora: enero, ejecutar: async () => ({ mes: 'x', avisados: 0, yaAvisados: 0, errores: 2 }), log: silencio });
+  assert.equal(shouldRunRecognitionNow(new Date('2027-01-01T03:00:00Z')), true, 'con errores también se reintenta');
+
+  // Mientras corre, otra vuelta no empieza.
+  let soltar;
+  const enCurso = runMonthlyRecognitionOnce({ ahora: enero, ejecutar: () => new Promise((r) => { soltar = r; }), log: silencio });
+  assert.equal(shouldRunRecognitionNow(new Date('2027-01-01T04:00:00Z')), false, 'ya está corriendo');
+  assert.equal(await runMonthlyRecognitionOnce({ ahora: enero, ejecutar: bien, log: silencio }), null);
+  soltar({ mes: 'x', avisados: 1, yaAvisados: 0, errores: 0 });
+  await enCurso;
+
+  // Terminó bien: una vez por mes.
+  assert.equal(shouldRunRecognitionNow(new Date('2027-01-02T02:00:00Z')), false, 'una vez por mes');
   assert.equal(shouldRunRecognitionNow(new Date('2027-02-03T02:00:00Z')), true);
+});
+
+test('aviso mensual: dos instancias a la vez no lo duplican (índice único y E11000 = ya avisado)', async () => {
+  // Revisión independiente (main..f4f48b6), hallazgo 4: comprobar-luego-crear
+  // sin índice único duplicaba el aviso si dos instancias corrían a la vez.
+  const { default: Notification } = await import('../models/Notification.js');
+  const indice = Notification.schema.indexes().find(([campos]) => campos.user === 1 && campos.type === 1 && campos.clave === 1);
+  assert.ok(indice, 'falta el índice {user, type, clave}');
+  assert.equal(indice[1].unique, true);
+  assert.deepEqual(indice[1].partialFilterExpression, { clave: { $type: 'string' } });
+
+  const autor = oid();
+  const creados = [];
+  const repo = {
+    aperturasPorAutor: async () => [{ autor, n: 5 }],
+    preferencias: async () => [{ _id: autor }],
+    yaAvisado: async () => false, // las dos instancias consultan antes de que la otra cree
+    crearAviso: async (doc) => {
+      if (creados.some((d) => String(d.user) === String(doc.user) && d.clave === doc.clave)) {
+        throw Object.assign(new Error('E11000 duplicate key'), { code: 11000 });
+      }
+      creados.push(doc);
+    },
+  };
+  const ahora = new Date('2026-12-01T10:00:00Z');
+  const [a, b] = await Promise.all([
+    ejecutarReconocimientoMensual({ repo, ahora, log: { error() {} } }),
+    ejecutarReconocimientoMensual({ repo, ahora, log: { error() {} } }),
+  ]);
+  assert.equal(creados.length, 1, 'un solo aviso');
+  assert.equal(a.avisados + b.avisados, 1);
+  assert.equal(a.yaAvisados + b.yaAvisados, 1);
+  assert.equal(a.errores + b.errores, 0, 'el choque no es un error');
 });
 
 test('Mis aportes: solo números de la cuenta de la sesión', async () => {

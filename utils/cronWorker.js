@@ -211,25 +211,40 @@ const runWeeklyDigestOnce = async () => {
   }
 };
 
-// Primeros 7 días del mes (UTC), una vez por proceso y mes. La tarea es
-// idempotente por persona y mes, así que correr de nuevo tras un reinicio no
-// repite avisos; pasado el día 7 no se manda el del mes anterior (llegaría tarde).
+// Primeros 7 días del mes (UTC), una vez por proceso y mes. El mes se marca
+// como hecho SOLO cuando la corrida termina bien (sin errores): si falla, la
+// siguiente vuelta del reloj (cada hora) lo intenta de nuevo. La tarea es
+// idempotente por persona y mes (índice único en Notification), así que
+// reintentar no repite avisos; pasado el día 7 no se manda el del mes
+// anterior (llegaría tarde). Dos vueltas no corren a la vez en un proceso.
+let recognitionRunning = false;
+const claveDeMes = (now) => `${now.getUTCFullYear()}-${now.getUTCMonth()}`;
+
 const shouldRunRecognitionNow = (now) => {
   if (now.getUTCDate() > 7) return false;
-  const key = `${now.getUTCFullYear()}-${now.getUTCMonth()}`;
-  if (lastRecognitionMonth === key) return false;
-  lastRecognitionMonth = key;
-  return true;
+  if (recognitionRunning) return false;
+  return lastRecognitionMonth !== claveDeMes(now);
 };
 
-const runMonthlyRecognitionOnce = async () => {
+const runMonthlyRecognitionOnce = async ({
+  ahora = new Date(),
+  ejecutar = ejecutarReconocimientoMensual,
+  log = console,
+} = {}) => {
+  if (recognitionRunning) return null;
+  recognitionRunning = true;
   try {
-    const resumen = await ejecutarReconocimientoMensual();
-    console.log(
-      `[cron] Reconocimiento ${resumen.mes}: ${resumen.avisados} aviso(s), ${resumen.yaAvisados} ya enviados.`
+    const resumen = await ejecutar({ ahora });
+    if (!resumen?.errores) lastRecognitionMonth = claveDeMes(ahora);
+    log.log(
+      `[cron] Reconocimiento ${resumen.mes}: ${resumen.avisados} aviso(s), ${resumen.yaAvisados} ya enviados, ${resumen.errores || 0} error(es).`
     );
+    return resumen;
   } catch (error) {
-    console.error("Error en el reconocimiento mensual:", error);
+    log.error("Error en el reconocimiento mensual:", error);
+    return null;
+  } finally {
+    recognitionRunning = false;
   }
 };
 
@@ -247,7 +262,7 @@ const startCronWorker = () => {
   digestTimer = setInterval(() => {
     const now = new Date();
     if (shouldRunDigestNow(now)) runWeeklyDigestOnce();
-    if (shouldRunRecognitionNow(now)) runMonthlyRecognitionOnce();
+    if (shouldRunRecognitionNow(now)) runMonthlyRecognitionOnce({ ahora: now });
   }, DIGEST_TICK_MS);
 
   console.log("[cron] Worker iniciado (scheduled cada 2 min, digest semanal lunes 9 UTC, reconocimiento mensual días 1-7).");

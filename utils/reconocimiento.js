@@ -135,12 +135,22 @@ const ejecutarReconocimientoMensual = async ({
         resumen.yaAvisados += 1;
         continue;
       }
-      await repo.crearAviso({
-        user: autor,
-        type: TIPO_AVISO,
-        clave,
-        ...textoAviso(Number(n), periodo.nombre),
-      });
+      try {
+        await repo.crearAviso({
+          user: autor,
+          type: TIPO_AVISO,
+          clave,
+          ...textoAviso(Number(n), periodo.nombre),
+        });
+      } catch (error) {
+        // Otra instancia lo creó entre la consulta y la creación: el índice
+        // único {user, type, clave} lo impide y aquí cuenta como ya avisado.
+        if (error?.code === 11000) {
+          resumen.yaAvisados += 1;
+          continue;
+        }
+        throw error;
+      }
       resumen.avisados += 1;
     } catch (error) {
       resumen.errores += 1;

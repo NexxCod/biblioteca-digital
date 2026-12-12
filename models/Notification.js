@@ -46,6 +46,14 @@ const notificationSchema = new mongoose.Schema(
 
 notificationSchema.index({ user: 1, createdAt: -1 });
 notificationSchema.index({ user: 1, readAt: 1 });
+// Un aviso periódico (con `clave`) existe una sola vez por persona y tipo:
+// si dos instancias corren el reconocimiento a la vez, la segunda choca aquí
+// (E11000) en vez de duplicarlo (utils/reconocimiento.js lo cuenta como ya
+// avisado). Parcial: los avisos sin clave no entran al índice.
+notificationSchema.index(
+  { user: 1, type: 1, clave: 1 },
+  { unique: true, partialFilterExpression: { clave: { $type: "string" } } }
+);
 
 const Notification = mongoose.model("Notification", notificationSchema);
 
