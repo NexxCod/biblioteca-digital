@@ -20,11 +20,23 @@ La estrategia no es competir con WhatsApp sino **usarlo como canal de distribuci
 | Acceso con enlace por correo (magic link) | En la pantalla de login se puede pedir un enlace de un solo uso (válido 15 min) que inicia sesión sin contraseña. Además marca el correo como verificado, eliminando un paso del onboarding. |
 | Panel "Novedades en la biblioteca" | En la página de inicio, los últimos archivos subidos (30 días) visibles según rol y grupos del usuario, con vista previa a un clic. Quien entra ve inmediatamente qué hay de nuevo. |
 
+## Plan de adopción (diciembre 2026) — entregado en el backend
+
+Fuente: `contrato-adopcion.md` (compartido con el frontend y con preinforme-analytics). Detalle de rutas y decisiones en el README, sección «Plan de adopción». El frontend se construye en paralelo en su propia rama.
+
+| Contrato | Estado en el backend |
+|---|---|
+| 1. Estantes, tipos y tema | ✅ `estante`, `tipoMaterial`, `tema` en File (opcionales, validados, con índices). Se aceptan en la subida, el enlace, la subida directa a Drive, la edición y `POST /api/integration/files`. Una subida sin carpeta y con estante cae en `Estantes/<rótulo>`. |
+| 2. API de integración nueva | ✅ `/novedades`, `/buscar`, `/material`, `/cobertura`, `/uso`, con la regla de visibilidad de la descarga individual, topes de parámetros y sin ids de Drive ni datos de quien subió. |
+| 3. Enlace directo | ✅ `GET /api/files/:id` (403 si no hay permiso) y `GET /api/files/clasificacion` para `/subir`. Falta la vista `/file/:id` y el botón «Compartir» del frontend (Fase 1.1). |
+| 4. Orden | ✅ `/api/orden`: sugerencias con su motivo, duplicados, carpetas por simplificar y archivos sin descripción. Aplicar exige `confirmar: true`, llena solo lo vacío (lo manual manda), archiva sin borrar y sube el contenido un nivel. Todo queda en AuditLog. Migración en seco: `npm run proponer-clasificacion`. |
+| 5. Reconocimiento | ✅ Aviso mensual dentro de la app, solo si N > 0 y sin correo (cronWorker, días 1–7). «Mis aportes» en `GET /api/users/me/aportes`. Sin rankings: reemplaza el «Top aportes» de la Fase 2.2. |
+
 ---
 
 ## Fase 1 — Quitar la fricción de entrada y de compartir (impacto alto, esfuerzo bajo/medio)
 
-1. **Enlace directo a cada archivo + botón "Compartir"**
+1. **Enlace directo a cada archivo + botón "Compartir"** — ✅ backend (`GET /api/files/:id`); pendiente en el frontend
    - Ruta `/file/:id` que abre la vista previa del archivo (previo login, con redirect que ya existe vía `?redirect=`).
    - Botón "Copiar enlace" y botón "Compartir por WhatsApp" (`https://wa.me/?text=...`) en tarjetas y vista previa.
    - Es la mejora que más conecta con el hábito actual: lo que se reenvía por WhatsApp pasa a ser un enlace a la biblioteca.
@@ -50,9 +62,9 @@ La estrategia no es competir con WhatsApp sino **usarlo como canal de distribuci
    - Arrastrar y soltar en cualquier parte de la carpeta; selección múltiple con metadatos mínimos (los tags pueden llegar después).
    - En móvil (PWA): botón "Subir" que abre cámara/galería/documentos — clave para apuntes y fotos de presentaciones.
 
-2. **Reconocimiento a quien aporta**
-   - En "Novedades" ya aparece quién subió cada archivo; sumar un resumen mensual tipo "Top aportes" en el dashboard y en el digest semanal.
-   - Contador visible de vistas/descargas para el autor (la data ya existe: `viewCount`, `downloadCount`).
+2. **Reconocimiento a quien aporta** — ✅ backend (plan de adopción, sección 5)
+   - ~~Resumen mensual tipo "Top aportes"~~: descartado, sin rankings ni listas comparativas entre personas. En su lugar, un aviso mensual dentro de la app a cada autor («Tus archivos se abrieron N veces el mes pasado»), solo si N > 0.
+   - Contador visible para el autor: «Mis aportes» (`GET /api/users/me/aportes`). Falta mostrarlo en el perfil del frontend.
 
 3. **Notificaciones que traen de vuelta**
    - Aprovechar suscripciones a carpetas ya existentes: correo breve "3 archivos nuevos en Neurorradiología" con enlaces directos (que abren con magic link).
