@@ -6,6 +6,8 @@ const NOTIFICATION_TYPES = [
   "comment_new",
   "subscribed_folder_new_file",
   "announcement",
+  // «Tus archivos se abrieron N veces este mes» (utils/reconocimiento.js).
+  "monthly_recognition",
 ];
 
 const notificationSchema = new mongoose.Schema(
@@ -35,6 +37,9 @@ const notificationSchema = new mongoose.Schema(
       default: null,
     },
     readAt: { type: Date, default: null },
+    // Clave de idempotencia opcional (p. ej. "reconocimiento:2026-11"): un
+    // aviso periódico no se repite si la tarea corre dos veces.
+    clave: { type: String, default: undefined },
   },
   { timestamps: true }
 );

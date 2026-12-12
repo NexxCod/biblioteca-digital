@@ -26,6 +26,7 @@ import {
     requestLoginLink,
     verifyLoginLink,
 } from '../controllers/userController.js';
+import { getMisAportes } from '../controllers/aportesController.js';
 
 const router = express.Router();
 
@@ -41,6 +42,9 @@ router.post('/magic-link/verify', magicLinkVerifyLimiter, verifyLoginLink);
 
 // NUEVA RUTA para obtener datos del usuario logueado
 router.get('/me', protect, getUserProfile);
+
+// «Mis aportes»: cuántos archivos subí y cuántas veces se abrieron (solo el autor).
+router.get('/me/aportes', protect, getMisAportes);
 
 router.get('/verify-email/:token', verifyEmailLimiter, verifyEmail);
 router.post('/forgot-password', passwordResetLimiter, forgotPassword);

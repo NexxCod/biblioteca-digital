@@ -2,6 +2,9 @@
 // Maneja:
 //   - Envío de comunicaciones programadas (cada 2 min).
 //   - Digest semanal de novedades (lunes 9:00 UTC).
+//   - Reconocimiento mensual dentro de la app, sin correo (utils/reconocimiento.js):
+//     en los primeros 7 días de cada mes (UTC), una vez por proceso y mes; la
+//     clave de idempotencia evita avisos repetidos tras un reinicio.
 
 import Communication from "../models/Communication.js";
 import User from "../models/User.js";
@@ -14,10 +17,12 @@ import {
   sendInBatches,
 } from "./communicationService.js";
 import { getAncestorFolderIds } from "./folderPath.js";
+import { ejecutarReconocimientoMensual } from "./reconocimiento.js";
 
 const SCHEDULED_TICK_MS = 2 * 60 * 1000; // 2 min
 const DIGEST_TICK_MS = 60 * 60 * 1000; // 1 h check
 let lastDigestRunDate = null; // marcador para evitar duplicados
+let lastRecognitionMonth = null; // año-mes (UTC) en que ya corrió el reconocimiento
 
 const dispatchScheduledOnce = async () => {
   try {
@@ -206,6 +211,28 @@ const runWeeklyDigestOnce = async () => {
   }
 };
 
+// Primeros 7 días del mes (UTC), una vez por proceso y mes. La tarea es
+// idempotente por persona y mes, así que correr de nuevo tras un reinicio no
+// repite avisos; pasado el día 7 no se manda el del mes anterior (llegaría tarde).
+const shouldRunRecognitionNow = (now) => {
+  if (now.getUTCDate() > 7) return false;
+  const key = `${now.getUTCFullYear()}-${now.getUTCMonth()}`;
+  if (lastRecognitionMonth === key) return false;
+  lastRecognitionMonth = key;
+  return true;
+};
+
+const runMonthlyRecognitionOnce = async () => {
+  try {
+    const resumen = await ejecutarReconocimientoMensual();
+    console.log(
+      `[cron] Reconocimiento ${resumen.mes}: ${resumen.avisados} aviso(s), ${resumen.yaAvisados} ya enviados.`
+    );
+  } catch (error) {
+    console.error("Error en el reconocimiento mensual:", error);
+  }
+};
+
 let scheduledTimer = null;
 let digestTimer = null;
 
@@ -220,9 +247,10 @@ const startCronWorker = () => {
   digestTimer = setInterval(() => {
     const now = new Date();
     if (shouldRunDigestNow(now)) runWeeklyDigestOnce();
+    if (shouldRunRecognitionNow(now)) runMonthlyRecognitionOnce();
   }, DIGEST_TICK_MS);
 
-  console.log("[cron] Worker iniciado (scheduled cada 2 min, digest semanal lunes 9 UTC).");
+  console.log("[cron] Worker iniciado (scheduled cada 2 min, digest semanal lunes 9 UTC, reconocimiento mensual días 1-7).");
 };
 
 const stopCronWorker = () => {
@@ -232,4 +260,9 @@ const stopCronWorker = () => {
   digestTimer = null;
 };
 
-export { startCronWorker, stopCronWorker };
+export {
+  startCronWorker,
+  stopCronWorker,
+  shouldRunRecognitionNow,
+  runMonthlyRecognitionOnce,
+};
