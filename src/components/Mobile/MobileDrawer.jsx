@@ -91,13 +91,27 @@ function MobileDrawer({ open, onClose, user, onLogout }) {
         </header>
 
         <nav className="flex-1 space-y-1 overflow-y-auto px-2 py-3" aria-label="Secciones">
-          <DrawerLink icon="inicio" label="Biblioteca" hint="Todas las carpetas" onClick={() => go("/")} />
+          <DrawerLink icon="estante" label="Estantes" hint="Neuro, Tórax, Abdomen…" onClick={() => go("/")} />
+          <DrawerLink
+            icon="carpeta"
+            label="Colecciones"
+            hint="Las carpetas de siempre"
+            onClick={() => go("/colecciones")}
+          />
           <DrawerLink
             icon="estrella"
             label="Recientes y favoritos"
             hint="Lo último que abriste"
             onClick={() => go("/recent")}
           />
+          {(user?.role === "admin" || user?.role === "docente") && (
+            <DrawerLink
+              icon="ordenar"
+              label="Orden"
+              hint="Clasificar, duplicados y carpetas"
+              onClick={() => go("/orden")}
+            />
+          )}
           {user?.role === "admin" && (
             <DrawerLink
               icon="ajustes"

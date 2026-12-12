@@ -34,9 +34,9 @@ function Breadcrumbs({ folderId }) {
     <nav aria-label="Ubicación" className="-mx-1.5 overflow-x-auto">
       <ol className="flex items-center gap-0.5 whitespace-nowrap text-[13px]">
         <li>
-          <Link to="/" className={tramo}>
-            <Icono nombre="inicio" tamano={14} />
-            Inicio
+          <Link to="/colecciones" className={tramo}>
+            <Icono nombre="carpeta" tamano={14} />
+            Colecciones
           </Link>
         </li>
         {path.map((p, idx) => {

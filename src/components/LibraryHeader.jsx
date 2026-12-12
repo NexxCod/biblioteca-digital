@@ -1,5 +1,5 @@
 import React from "react";
-import { Link, NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import NotificationsBell from "./NotificationsBell";
 import Icono from "./Icono";
 import { useTheme } from "../hooks/useTheme";
@@ -26,6 +26,9 @@ const abrirBusqueda = () => {
  */
 function LibraryHeader({ user, logout }) {
   const { resolved, toggle: toggleTheme } = useTheme();
+  const { pathname } = useLocation();
+  const enColecciones = pathname === "/colecciones" || pathname.startsWith("/folder/");
+  const ordena = user?.role === "admin" || user?.role === "docente";
   const inicial = (user?.username || "?").slice(0, 1).toUpperCase();
 
   const enlaceNav = ({ isActive }) =>
@@ -44,25 +47,41 @@ function LibraryHeader({ user, logout }) {
           <span className="marca">
             <Icono nombre="carpeta" tamano={17} />
           </span>
-          <span className="hidden leading-tight lg:block">
+          <span className="hidden leading-tight 2xl:block">
             <span className="block font-display text-[16px] font-bold tracking-tight">Biblioteca</span>
             <span className="block text-[11px] font-medium text-muted">Imagenología</span>
           </span>
         </Link>
 
         <nav aria-label="Secciones" className="flex items-center gap-1">
-          <NavLink to="/" end className={enlaceNav}>
-            <Icono nombre="inicio" />
-            Inicio
+          <NavLink
+            to="/"
+            title="Estantes"
+            className={() =>
+              enlaceNav({ isActive: pathname === "/" || pathname.startsWith("/estante/") })
+            }
+          >
+            <Icono nombre="estante" />
+            <span className="sr-only xl:not-sr-only">Estantes</span>
           </NavLink>
-          <NavLink to="/recent" className={enlaceNav}>
+          <NavLink to="/colecciones" className={() => enlaceNav({ isActive: enColecciones })} title="Colecciones">
+            <Icono nombre="carpeta" />
+            <span className="sr-only xl:not-sr-only">Colecciones</span>
+          </NavLink>
+          <NavLink to="/recent" className={enlaceNav} title="Recientes">
             <Icono nombre="estrella" />
-            Recientes
+            <span className="sr-only xl:not-sr-only">Recientes</span>
           </NavLink>
+          {ordena && (
+            <NavLink to="/orden" className={enlaceNav} title="Orden">
+              <Icono nombre="ordenar" />
+              <span className="sr-only xl:not-sr-only">Orden</span>
+            </NavLink>
+          )}
           {user?.role === "admin" && (
-            <NavLink to="/admin/overview" className={enlaceNav}>
+            <NavLink to="/admin/overview" className={enlaceNav} title="Administración">
               <Icono nombre="ajustes" />
-              Administración
+              <span className="sr-only xl:not-sr-only">Administración</span>
             </NavLink>
           )}
         </nav>
@@ -71,12 +90,14 @@ function LibraryHeader({ user, logout }) {
           <button
             type="button"
             onClick={abrirBusqueda}
-            className="flex min-h-[40px] w-[200px] items-center gap-2 rounded-ctl border border-rule bg-surface-2 px-3 text-left text-sm text-muted transition-colors hover:border-field-border hover:text-ink lg:w-[280px]"
+            className="flex min-h-[40px] items-center gap-2 rounded-ctl border border-rule bg-surface-2 px-3 text-left text-sm text-muted transition-colors hover:border-field-border hover:text-ink 2xl:w-[280px]"
             aria-keyshortcuts="Control+K Meta+K"
           >
             <Icono nombre="buscar" />
-            <span className="flex-1 truncate">Buscar en la biblioteca</span>
-            <kbd className="kbd hidden lg:inline">{ATAJO}</kbd>
+            <span className="flex-1 truncate">
+              Buscar<span className="hidden 2xl:inline"> en la biblioteca</span>
+            </span>
+            <kbd className="kbd hidden xl:inline">{ATAJO}</kbd>
           </button>
 
           {/* Vuelta a la otra mitad de la plataforma: se entra aquí desde el
@@ -91,8 +112,9 @@ function LibraryHeader({ user, logout }) {
               title="Volver a la plataforma de preinformes"
             >
               <Icono nombre="preinforme" />
-              <span className="hidden xl:inline">Preinforme Analytics</span>
-              <span className="xl:hidden">Preinforme</span>
+              <span className="hidden 2xl:inline">Preinforme Analytics</span>
+              <span className="hidden xl:inline 2xl:hidden">Preinforme</span>
+              <span className="sr-only xl:hidden">Preinforme Analytics</span>
             </a>
           )}
 
@@ -119,10 +141,10 @@ function LibraryHeader({ user, logout }) {
             >
               {inicial}
             </span>
-            <span className="hidden max-w-[140px] truncate text-sm font-semibold lg:inline">
+            <span className="hidden max-w-[140px] truncate text-sm font-semibold 2xl:inline">
               {user?.username || "Mi perfil"}
             </span>
-            <span className="solo-lector lg:hidden">Mi perfil</span>
+            <span className="solo-lector 2xl:hidden">Mi perfil</span>
           </Link>
 
           <button

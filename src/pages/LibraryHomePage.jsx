@@ -25,6 +25,7 @@ import SubscribeFolderModal from "../components/Modals/SubscribeFolderModal";
 import AnnouncementBanner from "../components/AnnouncementBanner";
 import RecentUploadsPanel from "../components/RecentUploadsPanel";
 import LibraryPageHeading from "../components/LibraryPageHeading";
+import PestanasInicio from "../components/PestanasInicio";
 import Icono from "../components/Icono";
 import LibraryFileList from "../components/LibraryFileList";
 import fileService from "../services/fileService";
@@ -164,7 +165,7 @@ function LibraryHomePage() {
       navigate(`/folder/${parentId}`);
       return;
     }
-    navigate("/");
+    navigate("/colecciones");
   }, [currentFolder, navigate, resetFilters]);
 
   const openConfirmModal = useCallback((item, type) => {
@@ -383,7 +384,7 @@ function LibraryHomePage() {
     );
   }
 
-  const mainTitle = currentFolder ? currentFolder.name : "Biblioteca digital";
+  const mainTitle = currentFolder ? currentFolder.name : "Colecciones";
   const canGoBack = Boolean(folderIdFromUrl);
   const canCreateFolders = user?.role !== "usuario";
   const enCarpeta = Boolean(currentFolder);
@@ -446,7 +447,7 @@ function LibraryHomePage() {
     } else if (isGlobalFilesView) {
       resumen = `${contar(totalArchivos, "resultado", "resultados")} en toda la biblioteca`;
     } else {
-      resumen = `${contar(subfolders.length, "carpeta", "carpetas")}. Entra a una para ver o subir archivos.`;
+      resumen = `${contar(subfolders.length, "carpeta", "carpetas")}: cursos y colecciones. Entra a una para ver o subir archivos.`;
     }
   }
 
@@ -507,7 +508,8 @@ function LibraryHomePage() {
       <div className="page-shell md:pt-7">
         <MobileTopBar
           user={user}
-          currentFolderName={currentFolder ? mainTitle : ""}
+          currentFolderName={currentFolder ? mainTitle : folderIdFromUrl ? "" : "Colecciones"}
+          rotulo={currentFolder || folderIdFromUrl ? undefined : "Biblioteca"}
           canGoBack={canGoBack}
           onBack={handleBackClick}
           onOpenDrawer={() => setMobileDrawerOpen(true)}
@@ -538,6 +540,8 @@ function LibraryHomePage() {
             onAddLink={() => setIsAddLinkModalOpen(true)}
             onCreateFolder={() => setIsCreateFolderModalOpen(true)}
           />
+
+          {!folderIdFromUrl && <PestanasInicio />}
 
           <div className="space-y-4">
             <AnnouncementBanner />
