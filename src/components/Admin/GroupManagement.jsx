@@ -153,7 +153,7 @@ function GroupManagement() {
 
 
     if (isLoading) {
-        return <div className="text-center text-[var(--text-muted)]">Cargando grupos...</div>;
+        return <div className="text-center text-muted">Cargando grupos...</div>;
     }
 
     if (error) {
@@ -163,8 +163,8 @@ function GroupManagement() {
 
     return (
         <div>
-            <h2 className="text-2xl text-[var(--text-main)]">Gestión de Grupos</h2>
-            <p className="mt-2 mb-6 text-sm text-[var(--text-muted)]">
+            <h2 className="text-2xl text-ink">Gestión de Grupos</h2>
+            <p className="mt-2 mb-6 text-sm text-muted">
                 Define equipos, audiencias y permisos con una tabla más legible y acciones mejor separadas.
             </p>
 
@@ -181,20 +181,20 @@ function GroupManagement() {
                 <table className="app-table">
                     <thead>
                         <tr>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Descripción</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Miembros</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Creado Por</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Nombre</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Descripción</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Miembros</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Creado Por</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         {groups.map((group) => (
                             <tr key={group._id}>
-                                <td className="whitespace-nowrap text-sm font-medium text-[var(--text-main)]">{group.name}</td>
-                                <td className="text-sm text-[var(--text-muted)]">{group.description}</td>
-                                <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">{group.memberCount}</td> {/* Mostrar el conteo */}
-                                 <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">{group.createdBy?.username || 'N/A'}</td> {/* Mostrar nombre del creador */}
+                                <td className="whitespace-nowrap text-sm font-medium text-ink">{group.name}</td>
+                                <td className="text-sm text-muted">{group.description}</td>
+                                <td className="whitespace-nowrap text-sm text-muted">{group.memberCount}</td> {/* Mostrar el conteo */}
+                                 <td className="whitespace-nowrap text-sm text-muted">{group.createdBy?.username || 'N/A'}</td> {/* Mostrar nombre del creador */}
                                 <td className="whitespace-nowrap text-right text-sm font-medium">
                                     <button
                                         onClick={() => openEditModal(group)}
@@ -251,14 +251,14 @@ function GroupManagement() {
                         <strong>"{selectedGroup?.name}"</strong>?
                     </p>
                      {formError && ( // Mostrar error si hay un problema al eliminar
-                        <p className="text-red-500 text-sm mb-3 bg-red-50 p-2 rounded">{formError}</p>
+                        <p className="text-danger text-sm mb-3 bg-danger-bg p-2 rounded">{formError}</p>
                      )}
                     <div className="flex justify-center gap-4">
                         <button
                             type="button"
                             onClick={closeDeleteConfirmModal}
                             disabled={isSubmitting}
-                            className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 focus:outline-none"
+                            className="px-4 py-2 bg-surface-3 text-ink rounded hover:bg-surface-3 focus:outline-none"
                         >
                             Cancelar
                         </button>
@@ -266,7 +266,7 @@ function GroupManagement() {
                             type="button"
                             onClick={handleDeleteGroup}
                             disabled={isSubmitting}
-                            className={`px-4 py-2 text-white bg-red-600 rounded hover:bg-red-800 focus:outline-none ${
+                            className={`px-4 py-2 text-danger-on bg-danger rounded hover:brightness-95 focus:outline-none ${
                                 isSubmitting ? "opacity-50 cursor-not-allowed" : ""
                             }`}
                         >

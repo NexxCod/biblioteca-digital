@@ -40,7 +40,7 @@ function UserForm({
                     value={formData.username}
                     onChange={handleChange}
                      // Puedes añadir readOnly={true} si no quieres permitir cambiarlo
-                    className="app-input disabled:bg-gray-100"
+                    className="app-input disabled:bg-surface-2"
                     required
                      disabled={isLoading} // Deshabilitar mientras se guarda
                 />
@@ -58,7 +58,7 @@ function UserForm({
                     value={formData.email}
                     onChange={handleChange}
                      // Puedes añadir readOnly={true} si no quieres permitir cambiarlo
-                    className="app-input disabled:bg-gray-100"
+                    className="app-input disabled:bg-surface-2"
                     required
                     disabled={isLoading} // Deshabilitar mientras se guarda
                 />

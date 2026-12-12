@@ -48,14 +48,14 @@ function ConfirmDeleteModal({ isOpen, onClose, itemToDelete, onItemDeleted, onDe
           <strong>"{itemToDelete?.name || itemToDelete?.filename}"</strong>?
         </p>
         {error && (
-          <p className="text-red-500 text-sm mb-3 bg-red-50 p-2 rounded">{error}</p>
+          <p className="text-danger text-sm mb-3 bg-danger-bg p-2 rounded">{error}</p>
         )}
         <div className="flex justify-center gap-4">
           <button
             type="button"
             onClick={onClose} // El botón cancelar del form llama directamente a onClose
             disabled={isDeleting}
-            className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 focus:outline-none"
+            className="px-4 py-2 bg-surface-3 text-ink rounded hover:bg-surface-3 focus:outline-none"
           >
             Cancelar
           </button>
@@ -63,7 +63,7 @@ function ConfirmDeleteModal({ isOpen, onClose, itemToDelete, onItemDeleted, onDe
             type="button"
             onClick={handleDelete}
             disabled={isDeleting}
-            className={`px-4 py-2 text-white bg-red-600 rounded hover:bg-red-800 focus:outline-none ${
+            className={`px-4 py-2 text-danger-on bg-danger rounded hover:brightness-95 focus:outline-none ${
               isDeleting ? "opacity-50 cursor-not-allowed" : ""
             }`}
           >

@@ -35,7 +35,7 @@ function ModernAdminPage() {
   if (isAuthLoading) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <div className="glass-panel rounded-[28px] px-8 py-6">Cargando administración...</div>
+        <div className="glass-panel rounded-card px-8 py-6">Cargando administración...</div>
       </div>
     );
   }
@@ -53,7 +53,7 @@ function ModernAdminPage() {
   return (
     <div className="page-shell">
       <div className="space-y-6">
-        <section className="glass-panel rounded-[30px] px-6 py-6 sm:px-7">
+        <section className="glass-panel rounded-card px-6 py-6 sm:px-7">
           <div className="flex items-center justify-between gap-3">
             <span className="eyebrow">Administración</span>
             <button
@@ -67,26 +67,26 @@ function ModernAdminPage() {
           </div>
           <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div>
-              <h1 className="section-title text-[var(--text-main)]">
+              <h1 className="section-title text-ink">
                 Panel de control más claro y menos burocrático
               </h1>
-              <p className="mt-2 max-w-3xl text-sm text-[var(--text-muted)]">
+              <p className="mt-2 max-w-3xl text-sm text-muted">
                 El objetivo aquí no es solo gestionar datos, sino hacerlo con menos fricción visual y mejor jerarquía entre tablas, formularios y acciones.
               </p>
             </div>
-            <div className="rounded-[24px] bg-white/70 px-5 py-4 shadow-sm">
-              <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-soft)]">
+            <div className="rounded-card bg-card px-5 py-4 shadow-sm">
+              <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted">
                 Sesión actual
               </p>
-              <p className="mt-3 text-lg font-semibold text-[var(--text-main)]">
+              <p className="mt-3 text-lg font-semibold text-ink">
                 {user.username}
               </p>
-              <p className="text-sm text-[var(--text-muted)]">{user.email}</p>
+              <p className="text-sm text-muted">{user.email}</p>
             </div>
           </div>
         </section>
 
-        <section className="soft-panel rounded-[30px] p-4 sm:p-5">
+        <section className="soft-panel rounded-card p-4 sm:p-5">
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             {tabs.map((tab) => (
               <NavLink
@@ -94,17 +94,17 @@ function ModernAdminPage() {
                 to={tab.to}
                 className={({ isActive }) =>
                   [
-                    "rounded-[24px] border px-5 py-4",
+                    "rounded-card border px-5 py-4",
                     isActive
-                      ? "border-[var(--brand)] bg-[var(--brand)] text-white shadow-lg"
-                      : "border-[var(--line-soft)] bg-white/70 text-[var(--text-main)] shadow-sm",
+                      ? "border-accent bg-accent text-on-accent shadow-lg"
+                      : "border-line bg-card text-ink shadow-sm",
                   ].join(" ")
                 }
               >
                 <p className="text-lg font-semibold">{tab.label}</p>
                 <p
                   className={`mt-1 text-sm ${
-                    location.pathname === tab.to ? "text-white/78" : "text-[var(--text-muted)]"
+                    location.pathname === tab.to ? "text-on-accent opacity-80" : "text-muted"
                   }`}
                 >
                   {tab.description}
@@ -114,7 +114,7 @@ function ModernAdminPage() {
           </div>
         </section>
 
-        <section className="soft-panel rounded-[30px] p-5 sm:p-6">
+        <section className="soft-panel rounded-card p-5 sm:p-6">
           <Routes>
             <Route path="/" element={<Navigate to="/admin/overview" replace />} />
             <Route path="overview" element={<DashboardOverview />} />

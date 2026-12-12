@@ -31,11 +31,11 @@ const formatDate = (dateString) => {
 };
 
 const InfoRow = ({ label, value }) => (
-  <div className="rounded-[22px] bg-white/70 px-4 py-4">
-    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-soft)]">
+  <div className="rounded-card bg-card px-4 py-4">
+    <p className="text-xs font-bold uppercase tracking-[0.16em] text-muted">
       {label}
     </p>
-    <p className="mt-2 text-sm font-semibold text-[var(--text-main)]">{value}</p>
+    <p className="mt-2 text-sm font-semibold text-ink">{value}</p>
   </div>
 );
 
@@ -51,7 +51,7 @@ function ProfilePage() {
   if (isLoading) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <div className="glass-panel rounded-[28px] px-8 py-6">Cargando perfil...</div>
+        <div className="glass-panel rounded-card px-8 py-6">Cargando perfil...</div>
       </div>
     );
   }
@@ -72,18 +72,18 @@ function ProfilePage() {
   return (
     <div className="page-shell">
       <div className="mx-auto max-w-4xl space-y-6">
-        <section className="glass-panel rounded-[28px] px-5 py-5 sm:px-6">
+        <section className="glass-panel rounded-card px-5 py-5 sm:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
             <div>
               <span className="eyebrow">Perfil</span>
-              <h1 className="mt-3 text-[1.8rem] text-[var(--text-main)]">Mi cuenta</h1>
+              <h1 className="mt-3 text-[1.8rem] text-ink">Mi cuenta</h1>
             </div>
             <div className="flex flex-wrap gap-2">
               <Link to="/" className="app-button-ghost">
                 <BackIcon />
                 Volver
               </Link>
-              <button onClick={handleLogout} className="app-button-ghost text-[#8e2b2b]">
+              <button onClick={handleLogout} className="app-button-ghost !text-danger">
                 <LogoutIcon />
                 Salir
               </button>
@@ -91,9 +91,9 @@ function ProfilePage() {
           </div>
         </section>
 
-        <section className="soft-panel rounded-[28px] p-5 sm:p-6">
-          <div className="mb-5 border-b border-[var(--line-soft)] pb-4">
-            <h2 className="text-xl text-[var(--text-main)]">Información de la cuenta</h2>
+        <section className="soft-panel rounded-card p-5 sm:p-6">
+          <div className="mb-5 border-b border-line pb-4">
+            <h2 className="text-xl text-ink">Información de la cuenta</h2>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
             <InfoRow label="Usuario" value={user.username} />

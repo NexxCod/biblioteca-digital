@@ -40,23 +40,23 @@ function MagicLinkPage() {
 
   return (
     <div className="page-shell flex min-h-screen items-center justify-center px-4">
-      <div className="glass-panel w-full max-w-md rounded-[28px] px-8 py-10 text-center">
+      <div className="glass-panel w-full max-w-md rounded-card px-8 py-10 text-center">
         {status === "verifying" ? (
           <>
-            <h1 className="text-2xl font-semibold text-[var(--text-main)]">
+            <h1 className="text-2xl font-semibold text-ink">
               Entrando a la biblioteca...
             </h1>
-            <p className="mt-3 text-sm text-[var(--text-muted)]">
+            <p className="mt-3 text-sm text-muted">
               Estamos validando tu enlace de acceso. Esto toma solo un momento.
             </p>
           </>
         ) : (
           <>
-            <h1 className="text-2xl font-semibold text-[var(--text-main)]">
+            <h1 className="text-2xl font-semibold text-ink">
               No pudimos validar el enlace
             </h1>
-            <p className="mt-3 text-sm text-[var(--text-muted)]">{errorMessage}</p>
-            <p className="mt-2 text-xs text-[var(--text-soft)]">
+            <p className="mt-3 text-sm text-muted">{errorMessage}</p>
+            <p className="mt-2 text-xs text-muted">
               Los enlaces duran 15 minutos y solo pueden usarse una vez.
             </p>
             <Link to="/login" className="app-button-primary mt-6 inline-block">

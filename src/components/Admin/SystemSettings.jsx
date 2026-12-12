@@ -74,16 +74,16 @@ function SystemSettings() {
   };
 
   if (isLoading && !settings) {
-    return <p className="text-sm text-[var(--text-muted)]">Cargando configuración...</p>;
+    return <p className="text-sm text-muted">Cargando configuración...</p>;
   }
 
   return (
     <form onSubmit={onSubmit} className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-[var(--text-main)]">
+        <h3 className="text-lg font-semibold text-ink">
           Configuración del sistema
         </h3>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
+        <p className="mt-1 text-sm text-muted">
           Reglas de subida y aprobación. Los cambios afectan a todas las nuevas
           subidas.
         </p>
@@ -113,7 +113,7 @@ function SystemSettings() {
             onChange={(e) => setDirectThresholdMb(e.target.value)}
             className="app-input"
           />
-          <p className="mt-1 text-xs text-[var(--text-soft)]">
+          <p className="mt-1 text-xs text-muted">
             Archivos mayores a este umbral suben directo a Google Drive sin
             pasar por el servidor.
           </p>
@@ -144,13 +144,13 @@ function SystemSettings() {
           className="app-textarea"
           placeholder="exe, msi, bat, scr..."
         />
-        <p className="mt-1 text-xs text-[var(--text-soft)]">
+        <p className="mt-1 text-xs text-muted">
           Las extensiones que no estén ni aprobadas ni bloqueadas quedan en
           estado <em>pendiente de aprobación</em>.
         </p>
       </div>
 
-      <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+      <label className="flex items-center gap-2 text-sm text-ink">
         <input
           type="checkbox"
           checked={notifyDefault}
@@ -161,7 +161,7 @@ function SystemSettings() {
 
       {error && <p className="status-error">{error}</p>}
       {success && (
-        <p className="rounded-[16px] bg-green-50 px-3 py-2 text-sm text-green-700">
+        <p className="rounded-card bg-ok-bg px-3 py-2 text-sm text-ok-ink">
           {success}
         </p>
       )}

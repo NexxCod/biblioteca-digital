@@ -5,7 +5,6 @@ import ProtectedRoute from "./components/ProtectedRoute";
 import ModernLoginPage from "./pages/ModernLoginPage";
 import ModernRegisterPage from "./pages/ModernRegisterPage";
 import { ThemeProvider } from "./contexts/ThemeContext";
-import { useTheme } from "./hooks/useTheme";
 import SearchCommandModal from "./components/SearchCommandModal";
 
 const HomePage = lazy(() => import("./pages/LibraryHomePage"));
@@ -18,8 +17,9 @@ const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const RecentFilesPage = lazy(() => import("./pages/RecentFilesPage"));
 const SsoPage = lazy(() => import("./pages/SsoPage"));
 
+// Los avisos usan los tokens (siguen al tema sin elegir colores aquí): la
+// tarjeta, su filete y la sombra larga; el ícono, el tono semántico.
 function ThemedToaster() {
-  const { resolved } = useTheme();
   return (
     <Toaster
       position="top-right"
@@ -27,22 +27,16 @@ function ThemedToaster() {
       toastOptions={{
         duration: 4000,
         style: {
-          background: resolved === "dark" ? "#1e2b28" : "#ffffff",
-          color: resolved === "dark" ? "#ecf2ef" : "#18312d",
-          border:
-            resolved === "dark"
-              ? "1px solid rgba(255,255,255,0.08)"
-              : "1px solid rgba(42,61,54,0.12)",
+          background: "var(--card)",
+          color: "var(--ink)",
+          border: "1px solid var(--line)",
           padding: "10px 14px",
           borderRadius: "12px",
           fontSize: "14px",
-          boxShadow:
-            resolved === "dark"
-              ? "0 14px 40px rgba(0,0,0,0.45)"
-              : "0 14px 40px rgba(22,36,31,0.10)",
+          boxShadow: "var(--shadow-lg)",
         },
-        success: { iconTheme: { primary: "#3b6f63", secondary: "#fff" } },
-        error: { iconTheme: { primary: "#b84532", secondary: "#fff" } },
+        success: { iconTheme: { primary: "var(--ok)", secondary: "var(--card)" } },
+        error: { iconTheme: { primary: "var(--danger)", secondary: "var(--card)" } },
       }}
     />
   );
@@ -84,9 +78,10 @@ function AppShell() {
       <Suspense
         fallback={
           <div className="page-shell flex min-h-screen items-center justify-center">
-            <div className="glass-panel rounded-[28px] px-8 py-6 text-lg">
-              Cargando página...
-            </div>
+            <p className="flex items-center gap-3 text-sm text-muted" role="status">
+              <span className="spinner text-accent" aria-hidden="true" />
+              Cargando…
+            </p>
           </div>
         }
       >
@@ -143,14 +138,18 @@ function AppShell() {
             path="*"
             element={
               <div className="page-shell flex min-h-screen items-center justify-center">
-                <div className="glass-panel rounded-[30px] px-8 py-10 text-center">
-                  <span className="eyebrow">404</span>
-                  <h1 className="mt-4 text-4xl text-[var(--text-main)]">
-                    Página no encontrada
+                <div className="card max-w-md px-8 py-10 text-center">
+                  <span className="rotulo">Error 404</span>
+                  <h1 className="mt-3 text-[27px] font-bold text-ink">
+                    Esta página no existe
                   </h1>
-                  <p className="mt-3 max-w-md text-sm text-[var(--text-muted)]">
-                    La ruta que intentaste abrir no existe o cambió durante el rediseño.
+                  <p className="mt-2 text-sm text-muted">
+                    El enlace puede estar incompleto o la página cambió de lugar.
+                    Vuelve al inicio y búscala desde ahí.
                   </p>
+                  <a href="/" className="app-button-primary mt-6">
+                    Ir al inicio de la biblioteca
+                  </a>
                 </div>
               </div>
             }

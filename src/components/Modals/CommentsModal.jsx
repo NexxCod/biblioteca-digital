@@ -73,10 +73,10 @@ function CommentsModal({ file, onClose }) {
       <div className="space-y-4">
         <div className="max-h-[50vh] space-y-3 overflow-y-auto">
           {isLoading && (
-            <p className="text-sm text-[var(--text-muted)]">Cargando...</p>
+            <p className="text-sm text-muted">Cargando...</p>
           )}
           {!isLoading && items.length === 0 && (
-            <p className="text-sm text-[var(--text-muted)]">
+            <p className="text-sm text-muted">
               Aún no hay comentarios. Sé el primero.
             </p>
           )}
@@ -87,17 +87,17 @@ function CommentsModal({ file, onClose }) {
             return (
               <div
                 key={c._id}
-                className="rounded-[14px] bg-white/80 px-3 py-2.5 shadow-sm"
+                className="rounded-card bg-card px-3 py-2.5 shadow-sm"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="text-sm font-semibold text-[var(--text-main)]">
+                    <p className="text-sm font-semibold text-ink">
                       {c.author?.username || "—"}
-                      <span className="ml-2 text-[10px] uppercase tracking-wide text-[var(--text-soft)]">
+                      <span className="ml-2 text-[10px] uppercase tracking-wide text-muted">
                         {c.author?.role}
                       </span>
                     </p>
-                    <p className="text-[11px] text-[var(--text-soft)]">
+                    <p className="text-[11px] text-muted">
                       {format(new Date(c.createdAt), "dd/MM/yyyy HH:mm")}
                     </p>
                   </div>
@@ -105,13 +105,13 @@ function CommentsModal({ file, onClose }) {
                     <button
                       type="button"
                       onClick={() => handleDelete(c._id)}
-                      className="text-xs text-red-600 hover:underline"
+                      className="text-xs text-danger hover:underline"
                     >
                       Eliminar
                     </button>
                   )}
                 </div>
-                <p className="mt-1.5 whitespace-pre-wrap text-sm text-[var(--text-main)]">
+                <p className="mt-1.5 whitespace-pre-wrap text-sm text-ink">
                   {c.content}
                 </p>
               </div>

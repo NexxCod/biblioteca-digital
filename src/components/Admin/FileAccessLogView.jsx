@@ -10,10 +10,10 @@ const ACTION_LABELS = {
 };
 
 const ACTION_COLORS = {
-  view: "bg-blue-100 text-blue-800",
-  preview: "bg-emerald-100 text-emerald-800",
-  download: "bg-amber-100 text-amber-800",
-  open_link: "bg-purple-100 text-purple-800",
+  view: "bg-info-bg text-info-ink",
+  preview: "bg-ok-bg text-ok-ink",
+  download: "bg-warn-bg text-warn-ink",
+  open_link: "bg-violet-bg text-violet-ink",
 };
 
 function FileAccessLogView() {
@@ -57,10 +57,10 @@ function FileAccessLogView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold text-[var(--text-main)]">
+        <h3 className="text-lg font-semibold text-ink">
           Accesos a archivos
         </h3>
-        <p className="text-sm text-[var(--text-muted)]">
+        <p className="text-sm text-muted">
           Quién abrió qué archivo y cuándo. Los accesos repetidos del mismo
           usuario al mismo archivo dentro de una hora se cuentan una sola vez.
         </p>
@@ -96,7 +96,7 @@ function FileAccessLogView() {
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
+          <thead className="text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th className="px-2 py-2">Fecha</th>
               <th className="px-2 py-2">Usuario</th>
@@ -107,43 +107,43 @@ function FileAccessLogView() {
           <tbody>
             {isLoading && items.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-2 py-3 text-center text-[var(--text-muted)]">
+                <td colSpan={4} className="px-2 py-3 text-center text-muted">
                   Cargando...
                 </td>
               </tr>
             )}
             {!isLoading && items.length === 0 && (
               <tr>
-                <td colSpan={4} className="px-2 py-3 text-center text-[var(--text-muted)]">
+                <td colSpan={4} className="px-2 py-3 text-center text-muted">
                   Sin registros para los filtros aplicados.
                 </td>
               </tr>
             )}
             {items.map((it) => (
-              <tr key={it._id} className="border-t border-[var(--line-soft)]">
-                <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+              <tr key={it._id} className="border-t border-line">
+                <td className="px-2 py-2 text-xs text-muted">
                   {format(new Date(it.createdAt), "dd/MM/yyyy HH:mm")}
                 </td>
                 <td className="px-2 py-2">
-                  <p className="font-medium text-[var(--text-main)]">
+                  <p className="font-medium text-ink">
                     {it.user?.username || "—"}
                   </p>
-                  <p className="text-xs text-[var(--text-soft)]">{it.user?.email}</p>
+                  <p className="text-xs text-muted">{it.user?.email}</p>
                 </td>
                 <td className="px-2 py-2">
                   <span
                     className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-                      ACTION_COLORS[it.action] || "bg-gray-100 text-gray-800"
+                      ACTION_COLORS[it.action] || "bg-surface-2 text-ink"
                     }`}
                   >
                     {ACTION_LABELS[it.action] || it.action}
                   </span>
                 </td>
                 <td className="px-2 py-2">
-                  <p className="font-medium text-[var(--text-main)]">
+                  <p className="font-medium text-ink">
                     {it.file?.filename || "—"}
                   </p>
-                  <p className="text-xs text-[var(--text-soft)]">
+                  <p className="text-xs text-muted">
                     {it.file?.fileType}
                   </p>
                 </td>
@@ -154,7 +154,7 @@ function FileAccessLogView() {
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-xs text-muted">
           {pagination.totalItems} registros
         </p>
         <div className="flex gap-2">
@@ -168,7 +168,7 @@ function FileAccessLogView() {
           >
             Anterior
           </button>
-          <span className="self-center text-xs text-[var(--text-muted)]">
+          <span className="self-center text-xs text-muted">
             {pagination.page} / {pagination.totalPages}
           </span>
           <button

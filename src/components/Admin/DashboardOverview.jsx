@@ -12,32 +12,28 @@ import {
   Legend,
 } from "recharts";
 import statsService from "../../services/statsService";
+import { useTheme } from "../../hooks/useTheme";
 
-const PIE_COLORS = [
-  "#3b6f63",
-  "#b84532",
-  "#c98a45",
-  "#5b6f8b",
-  "#7a4a17",
-  "#355f63",
-  "#5b6f68",
-  "#236158",
-  "#1f4a87",
-  "#8b4f2e",
-];
+// La paleta de los gráficos de Preinforme Analytics (public/app.js): el verde
+// de la marca primero, validada para daltonismo y contraste con la tarjeta
+// de cada tema. El orden es fijo: el color sigue a la serie.
+const PALETTE_LIGHT = ["#0E9A80", "#C77C00", "#D4568C", "#008300", "#6250D6", "#E34948", "#2A78D6", "#EB6834"];
+const PALETTE_DARK = ["#199E70", "#C98500", "#D55181", "#0CA30C", "#9085E9", "#E66767", "#3987E5", "#D95926"];
 
 const Kpi = ({ label, value }) => (
-  <div className="rounded-[18px] bg-white px-4 py-4 shadow-sm">
-    <p className="text-xs font-bold uppercase tracking-[0.16em] text-[var(--text-soft)]">
+  <div className="card !p-4">
+    <p className="rotulo">
       {label}
     </p>
-    <p className="mt-2 text-2xl font-semibold text-[var(--text-main)]">
+    <p className="mt-2 font-display text-[32px] font-bold leading-none tracking-tight text-ink tabular-nums">
       {value}
     </p>
   </div>
 );
 
 function DashboardOverview() {
+  const { resolved } = useTheme();
+  const PIE_COLORS = resolved === "dark" ? PALETTE_DARK : PALETTE_LIGHT;
   const [data, setData] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
@@ -63,7 +59,7 @@ function DashboardOverview() {
 
   if (isLoading && !data) {
     return (
-      <p className="text-sm text-[var(--text-muted)]">Cargando dashboard...</p>
+      <p className="text-sm text-muted">Cargando dashboard...</p>
     );
   }
   if (error && !data) {
@@ -74,7 +70,7 @@ function DashboardOverview() {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-[var(--text-main)]">Resumen</h3>
+        <h3 className="text-lg font-semibold text-ink">Resumen</h3>
         <button
           type="button"
           onClick={load}
@@ -93,24 +89,24 @@ function DashboardOverview() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-[20px] bg-white/85 p-4 shadow-sm">
-          <h4 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
+        <section className="rounded-card bg-card p-4 shadow-sm">
+          <h4 className="mb-3 text-sm font-semibold text-ink">
             Subidas por mes (últimos 12)
           </h4>
           <div className="h-[240px]">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={data.uploadsByMonth || []}>
-                <XAxis dataKey="label" fontSize={10} stroke="#7b8a83" />
-                <YAxis allowDecimals={false} fontSize={11} stroke="#7b8a83" />
+                <XAxis dataKey="label" fontSize={10} stroke="var(--muted)" />
+                <YAxis allowDecimals={false} fontSize={11} stroke="var(--muted)" />
                 <Tooltip />
-                <Bar dataKey="count" fill="#3b6f63" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="count" fill={PIE_COLORS[0]} radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </section>
 
-        <section className="rounded-[20px] bg-white/85 p-4 shadow-sm">
-          <h4 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
+        <section className="rounded-card bg-card p-4 shadow-sm">
+          <h4 className="mb-3 text-sm font-semibold text-ink">
             Distribución por tipo de archivo
           </h4>
           <div className="h-[240px]">
@@ -136,12 +132,12 @@ function DashboardOverview() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-[20px] bg-white/85 p-4 shadow-sm">
-          <h4 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
+        <section className="rounded-card bg-card p-4 shadow-sm">
+          <h4 className="mb-3 text-sm font-semibold text-ink">
             Top uploaders
           </h4>
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
+            <thead className="text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="py-1">Usuario</th>
                 <th className="py-1 text-right">Archivos</th>
@@ -149,19 +145,19 @@ function DashboardOverview() {
             </thead>
             <tbody>
               {(data.topUploaders || []).map((u) => (
-                <tr key={String(u.userId)} className="border-t border-[var(--line-soft)]">
+                <tr key={String(u.userId)} className="border-t border-line">
                   <td className="py-1.5">
-                    <p className="font-medium text-[var(--text-main)]">
+                    <p className="font-medium text-ink">
                       {u.username || "—"}
                     </p>
-                    <p className="text-xs text-[var(--text-soft)]">{u.email}</p>
+                    <p className="text-xs text-muted">{u.email}</p>
                   </td>
                   <td className="py-1.5 text-right font-semibold">{u.count}</td>
                 </tr>
               ))}
               {!data.topUploaders?.length && (
                 <tr>
-                  <td colSpan={2} className="py-3 text-center text-[var(--text-muted)]">
+                  <td colSpan={2} className="py-3 text-center text-muted">
                     Sin datos.
                   </td>
                 </tr>
@@ -170,12 +166,12 @@ function DashboardOverview() {
           </table>
         </section>
 
-        <section className="rounded-[20px] bg-white/85 p-4 shadow-sm">
-          <h4 className="mb-3 text-sm font-semibold text-[var(--text-main)]">
+        <section className="rounded-card bg-card p-4 shadow-sm">
+          <h4 className="mb-3 text-sm font-semibold text-ink">
             Archivos más vistos
           </h4>
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
+            <thead className="text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="py-1">Archivo</th>
                 <th className="py-1 text-right">Vistas</th>
@@ -184,12 +180,12 @@ function DashboardOverview() {
             </thead>
             <tbody>
               {(data.topFiles || []).map((f) => (
-                <tr key={String(f._id)} className="border-t border-[var(--line-soft)]">
+                <tr key={String(f._id)} className="border-t border-line">
                   <td className="py-1.5">
-                    <p className="line-clamp-1 font-medium text-[var(--text-main)]">
+                    <p className="line-clamp-1 font-medium text-ink">
                       {f.filename}
                     </p>
-                    <p className="text-xs text-[var(--text-soft)]">{f.fileType}</p>
+                    <p className="text-xs text-muted">{f.fileType}</p>
                   </td>
                   <td className="py-1.5 text-right">{f.viewCount || 0}</td>
                   <td className="py-1.5 text-right">{f.downloadCount || 0}</td>
@@ -197,7 +193,7 @@ function DashboardOverview() {
               ))}
               {!data.topFiles?.length && (
                 <tr>
-                  <td colSpan={3} className="py-3 text-center text-[var(--text-muted)]">
+                  <td colSpan={3} className="py-3 text-center text-muted">
                     Aún no hay datos de uso.
                   </td>
                 </tr>

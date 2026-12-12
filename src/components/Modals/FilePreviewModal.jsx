@@ -42,7 +42,7 @@ function FilePreviewModal({ file, onClose }) {
         <img
           src={src}
           alt={file.filename}
-          className="mx-auto max-h-[78vh] max-w-full rounded-[12px] object-contain"
+          className="mx-auto max-h-[78vh] max-w-full rounded-ctl object-contain"
         />
       );
     }
@@ -52,7 +52,7 @@ function FilePreviewModal({ file, onClose }) {
         <iframe
           title={file.filename}
           src={driveUrl}
-          className="h-[78vh] w-full rounded-[12px] border-0"
+          className="h-[78vh] w-full rounded-ctl border-0"
           allow="autoplay"
           allowFullScreen
         />
@@ -64,7 +64,7 @@ function FilePreviewModal({ file, onClose }) {
         <iframe
           title={file.filename}
           src={driveUrl}
-          className="h-[78vh] w-full rounded-[12px] border-0"
+          className="h-[78vh] w-full rounded-ctl border-0"
           allow="autoplay; encrypted-media"
           allowFullScreen
         />
@@ -78,7 +78,7 @@ function FilePreviewModal({ file, onClose }) {
           <iframe
             title={file.filename}
             src={embed}
-            className="aspect-video w-full rounded-[12px] border-0"
+            className="aspect-video w-full rounded-ctl border-0"
             allow="autoplay; encrypted-media"
             allowFullScreen
           />
@@ -87,7 +87,7 @@ function FilePreviewModal({ file, onClose }) {
     }
 
     return (
-      <div className="rounded-[12px] bg-white px-5 py-10 text-center text-sm text-[var(--text-muted)]">
+      <div className="rounded-ctl bg-card px-5 py-10 text-center text-sm text-muted">
         Este tipo de archivo no admite vista previa. Usa "Abrir" para verlo.
       </div>
     );
@@ -99,16 +99,16 @@ function FilePreviewModal({ file, onClose }) {
       onClick={onClose}
     >
       <div
-        className="glass-panel w-full max-w-5xl rounded-[20px] p-4 sm:p-5"
+        className="glass-panel w-full max-w-5xl rounded-card p-4 sm:p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="mb-3 flex items-start justify-between gap-3">
           <div className="min-w-0">
-            <h3 className="truncate text-base font-semibold text-[var(--text-main)]">
+            <h3 className="truncate text-base font-semibold text-ink">
               {file.filename}
             </h3>
             {file.description && (
-              <p className="line-clamp-1 text-xs text-[var(--text-muted)]">
+              <p className="line-clamp-1 text-xs text-muted">
                 {file.description}
               </p>
             )}
@@ -128,7 +128,7 @@ function FilePreviewModal({ file, onClose }) {
             <button
               type="button"
               onClick={onClose}
-              className="rounded-full bg-white p-2 text-[var(--text-muted)] shadow-sm"
+              className="rounded-full bg-card p-2 text-muted shadow-sm"
               aria-label="Cerrar"
             >
               ✕

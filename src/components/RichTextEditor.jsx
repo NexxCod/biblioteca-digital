@@ -13,8 +13,8 @@ const ToolbarButton = ({ active, disabled, onClick, title, children }) => (
     disabled={disabled}
     className={`rounded-md px-2 py-1 text-sm font-medium transition-colors ${
       active
-        ? "bg-[var(--brand)] text-white"
-        : "bg-white text-[var(--text-main)] hover:bg-[var(--brand-soft)]"
+        ? "bg-accent text-on-accent"
+        : "bg-card text-ink hover:bg-accent-soft"
     } ${disabled ? "cursor-not-allowed opacity-40" : ""}`}
   >
     {children}
@@ -42,7 +42,7 @@ function RichTextEditor({
     editorProps: {
       attributes: {
         class:
-          "tiptap-content focus:outline-none px-3 py-2.5 text-sm text-[var(--text-main)] leading-relaxed",
+          "tiptap-content focus:outline-none px-3 py-2.5 text-sm text-ink leading-relaxed",
         style: `min-height: ${minHeight}px;`,
         "data-placeholder": placeholder,
       },
@@ -78,7 +78,7 @@ function RichTextEditor({
   if (!editor) {
     return (
       <div
-        className="rounded-[12px] border border-[var(--line-soft)] bg-white/80 px-3 py-3 text-sm text-[var(--text-muted)]"
+        className="rounded-ctl border border-line bg-card px-3 py-3 text-sm text-muted"
         style={{ minHeight }}
       >
         Cargando editor...
@@ -87,8 +87,8 @@ function RichTextEditor({
   }
 
   return (
-    <div className="rounded-[12px] border border-[var(--line-soft)] bg-white/80">
-      <div className="flex flex-wrap items-center gap-1 border-b border-[var(--line-soft)] bg-[var(--surface-1)] px-2 py-2">
+    <div className="rounded-ctl border border-line bg-card">
+      <div className="flex flex-wrap items-center gap-1 border-b border-line bg-surface-2 px-2 py-2">
         <ToolbarButton
           title="Negrita"
           active={editor.isActive("bold")}
@@ -117,7 +117,7 @@ function RichTextEditor({
         >
           <span className="line-through">T</span>
         </ToolbarButton>
-        <span className="mx-1 h-5 w-px bg-[var(--line-soft)]" />
+        <span className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton
           title="Título"
           active={editor.isActive("heading", { level: 2 })}
@@ -139,7 +139,7 @@ function RichTextEditor({
         >
           ❝
         </ToolbarButton>
-        <span className="mx-1 h-5 w-px bg-[var(--line-soft)]" />
+        <span className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton
           title="Lista"
           active={editor.isActive("bulletList")}
@@ -154,7 +154,7 @@ function RichTextEditor({
         >
           1.
         </ToolbarButton>
-        <span className="mx-1 h-5 w-px bg-[var(--line-soft)]" />
+        <span className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton
           title="Enlace"
           active={editor.isActive("link")}
@@ -162,7 +162,7 @@ function RichTextEditor({
         >
           🔗
         </ToolbarButton>
-        <span className="mx-1 h-5 w-px bg-[var(--line-soft)]" />
+        <span className="mx-1 h-5 w-px bg-line" />
         <ToolbarButton
           title="Deshacer"
           onClick={() => editor.chain().focus().undo().run()}

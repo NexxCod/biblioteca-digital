@@ -122,10 +122,10 @@ function AnnouncementsManagement() {
   return (
     <div className="space-y-5">
       <div>
-        <h3 className="text-lg font-semibold text-[var(--text-main)]">
+        <h3 className="text-lg font-semibold text-ink">
           Anuncios
         </h3>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
+        <p className="mt-1 text-sm text-muted">
           Banner visible en la página de inicio. Los usuarios pueden
           descartarlos individualmente.
         </p>
@@ -133,7 +133,7 @@ function AnnouncementsManagement() {
 
       <form
         onSubmit={handleSubmit}
-        className="space-y-3 rounded-[20px] bg-white/80 p-4 shadow-sm"
+        className="space-y-3 rounded-card bg-card p-4 shadow-sm"
       >
         <input
           type="text"
@@ -176,7 +176,7 @@ function AnnouncementsManagement() {
             placeholder="Fin"
           />
         </div>
-        <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+        <label className="flex items-center gap-2 text-sm text-ink">
           <input
             type="checkbox"
             checked={draft.isActive}
@@ -186,7 +186,7 @@ function AnnouncementsManagement() {
         </label>
         {error && <p className="status-error">{error}</p>}
         {success && (
-          <p className="rounded-[12px] bg-green-50 px-3 py-2 text-sm text-green-700">
+          <p className="rounded-ctl bg-ok-bg px-3 py-2 text-sm text-ok-ink">
             {success}
           </p>
         )}
@@ -207,37 +207,37 @@ function AnnouncementsManagement() {
       </form>
 
       <div className="space-y-2">
-        <h4 className="text-base font-semibold text-[var(--text-main)]">
+        <h4 className="text-base font-semibold text-ink">
           Existentes
         </h4>
         {isLoading && items.length === 0 && (
-          <p className="text-sm text-[var(--text-muted)]">Cargando...</p>
+          <p className="text-sm text-muted">Cargando...</p>
         )}
         {!isLoading && items.length === 0 && (
-          <p className="text-sm text-[var(--text-muted)]">Aún no hay anuncios.</p>
+          <p className="text-sm text-muted">Aún no hay anuncios.</p>
         )}
         {items.map((item) => (
           <div
             key={item._id}
-            className="flex flex-wrap items-start justify-between gap-3 rounded-[14px] bg-white/85 px-4 py-3 shadow-sm"
+            className="flex flex-wrap items-start justify-between gap-3 rounded-card bg-card px-4 py-3 shadow-sm"
           >
             <div className="min-w-0 flex-1">
-              <p className="flex items-center gap-2 text-sm font-semibold text-[var(--text-main)]">
+              <p className="flex items-center gap-2 text-sm font-semibold text-ink">
                 {item.title}
                 <span
                   className={`rounded-full px-2 py-0.5 text-[10px] font-bold uppercase ${
                     item.isActive
-                      ? "bg-emerald-100 text-emerald-800"
-                      : "bg-gray-200 text-gray-700"
+                      ? "bg-ok-bg text-ok-ink"
+                      : "bg-surface-3 text-ink"
                   }`}
                 >
                   {item.isActive ? "Activo" : "Inactivo"}
                 </span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] uppercase text-[var(--text-soft)]">
+                <span className="rounded-full bg-card px-2 py-0.5 text-[10px] uppercase text-muted">
                   {item.variant}
                 </span>
               </p>
-              <p className="mt-0.5 text-xs text-[var(--text-soft)]">
+              <p className="mt-0.5 text-xs text-muted">
                 {item.createdBy?.username || "—"} ·{" "}
                 {format(new Date(item.createdAt), "dd/MM/yyyy HH:mm")}
                 {item.startsAt && ` · desde ${format(new Date(item.startsAt), "dd/MM HH:mm")}`}
@@ -262,7 +262,7 @@ function AnnouncementsManagement() {
               <button
                 type="button"
                 onClick={() => handleDelete(item._id)}
-                className="app-button-ghost text-red-600"
+                className="app-button-ghost text-danger"
               >
                 Eliminar
               </button>

@@ -30,11 +30,11 @@ function FilterPanel({
   return (
     <div
       id="filter-panel"
-      className="mb-6 p-3 bg-gray-100 rounded-lg shadow-sm flex flex-wrap gap-4 items-end transition-all duration-300 ease-in-out" // items-end para alinear mejor los labels con inputs/selects si tienen alturas variables
+      className="mb-6 p-3 bg-surface-2 rounded-lg shadow-sm flex flex-wrap gap-4 items-end transition-all duration-300 ease-in-out" // items-end para alinear mejor los labels con inputs/selects si tienen alturas variables
     >
       {/* Buscar */}
       <div className="flex-grow min-w-[150px] sm:max-w-[250px]">
-        <label htmlFor="searchTerm" className="block text-xs font-medium text-gray-700 mb-1">Buscar:</label>
+        <label htmlFor="searchTerm" className="block text-xs font-medium text-ink mb-1">Buscar:</label>
         <input
           type="text"
           id="searchTerm"
@@ -42,19 +42,19 @@ function FilterPanel({
           value={filters.searchTerm}
           onChange={handleInputChange}
           placeholder="Nombre, descripción..."
-          className="w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 text-sm" // Ajustado py y text size
+          className="w-full px-2 py-1.5 border border-field-border rounded-md shadow-sm focus:outline-none focus:ring-accent focus:border-accent text-sm" // Ajustado py y text size
         />
       </div>
 
       {/* Tipo de Archivo */}
       <div className="min-w-[120px]">
-        <label htmlFor="fileType" className="block text-xs font-medium text-gray-700 mb-1">Tipo:</label>
+        <label htmlFor="fileType" className="block text-xs font-medium text-ink mb-1">Tipo:</label>
         <select
           id="fileType"
           name="fileType" // Coincide con la clave
           value={filters.fileType}
           onChange={handleInputChange}
-          className="w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
+          className="w-full px-2 py-1.5 border border-field-border rounded-md shadow-sm focus:outline-none focus:ring-accent focus:border-accent bg-card text-sm"
         >
           <option value="">Todos</option>
           <option value="pdf">PDF</option>
@@ -73,14 +73,14 @@ function FilterPanel({
       {/* Etiquetas */}
       {availableTags && availableTags.length > 0 && (
         <div className="min-w-[150px]">
-          <label htmlFor="tags" className="block text-xs font-medium text-gray-700 mb-1">Etiquetas:</label>
+          <label htmlFor="tags" className="block text-xs font-medium text-ink mb-1">Etiquetas:</label>
           <select
             id="tags"
             name="tags" // Coincide con la clave
             multiple
             value={filters.tags} // Espera un array de IDs
             onChange={handleTagsChange}
-            className="w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
+            className="w-full px-2 py-1.5 border border-field-border rounded-md shadow-sm focus:outline-none focus:ring-accent focus:border-accent bg-card text-sm"
             size={availableTags.length > 4 ? 5 : availableTags.length + 1} // Ajusta el tamaño visible
           >
             {availableTags.map((tag) => (
@@ -94,13 +94,13 @@ function FilterPanel({
 
       {/* Ordenar por */}
       <div className="min-w-[130px]">
-        <label htmlFor="sortBy" className="block text-xs font-medium text-gray-700 mb-1">Ordenar por:</label>
+        <label htmlFor="sortBy" className="block text-xs font-medium text-ink mb-1">Ordenar por:</label>
         <select
           id="sortBy"
           name="sortBy" // Coincide con la clave
           value={filters.sortBy}
           onChange={handleInputChange}
-          className="w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
+          className="w-full px-2 py-1.5 border border-field-border rounded-md shadow-sm focus:outline-none focus:ring-accent focus:border-accent bg-card text-sm"
         >
           <option value="createdAt">Fecha Creación</option>
           <option value="filename">Nombre</option>
@@ -109,13 +109,13 @@ function FilterPanel({
 
       {/* Dirección de Orden */}
       <div className="min-w-[90px]">
-        <label htmlFor="sortOrder" className="block text-xs font-medium text-gray-700 mb-1">Dirección:</label>
+        <label htmlFor="sortOrder" className="block text-xs font-medium text-ink mb-1">Dirección:</label>
         <select
           id="sortOrder"
           name="sortOrder" // Coincide con la clave
           value={filters.sortOrder}
           onChange={handleInputChange}
-          className="w-full px-2 py-1.5 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 bg-white text-sm"
+          className="w-full px-2 py-1.5 border border-field-border rounded-md shadow-sm focus:outline-none focus:ring-accent focus:border-accent bg-card text-sm"
         >
           <option value="desc">Desc</option>
           <option value="asc">Asc</option>

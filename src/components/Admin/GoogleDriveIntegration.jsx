@@ -203,7 +203,7 @@ function GoogleDriveIntegration() {
 
   if (isLoading && !status) {
     return (
-      <div className="text-center text-[var(--text-muted)]">
+      <div className="text-center text-muted">
         Cargando estado de Google Drive...
       </div>
     );
@@ -216,8 +216,8 @@ function GoogleDriveIntegration() {
 
   return (
     <div>
-      <h2 className="text-2xl text-[var(--text-main)]">Integración con Google Drive</h2>
-      <p className="mt-2 mb-6 text-sm text-[var(--text-muted)]">
+      <h2 className="text-2xl text-ink">Integración con Google Drive</h2>
+      <p className="mt-2 mb-6 text-sm text-muted">
         El backend usa un refresh token para subir archivos a Drive. Si los uploads dejan de
         funcionar, reconecta la cuenta desde aquí — no necesitas tocar variables de entorno ni
         reiniciar el servidor.
@@ -228,10 +228,10 @@ function GoogleDriveIntegration() {
         <div
           className={`mb-4 rounded-md p-3 text-sm ${
             feedback.tone === "ok"
-              ? "bg-green-50 text-green-800 border border-green-200"
+              ? "bg-ok-bg text-ok-ink border border-ok"
               : feedback.tone === "warn"
-              ? "bg-amber-50 text-amber-800 border border-amber-200"
-              : "bg-red-50 text-red-800 border border-red-200"
+              ? "bg-warn-bg text-warn-ink border border-warn"
+              : "bg-danger-bg text-danger-ink border border-danger"
           }`}
         >
           {feedback.text}
@@ -239,37 +239,37 @@ function GoogleDriveIntegration() {
       )}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <div className="rounded-[20px] border border-[var(--line-soft)] bg-white/70 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-soft)]">
+        <div className="rounded-card border border-line bg-card p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted">
             Estado actual
           </p>
           <div className="mt-3 flex items-center gap-2">
             <span
               className={`inline-block h-2.5 w-2.5 rounded-full ${
                 sourceMeta.tone === "ok"
-                  ? "bg-green-500"
+                  ? "bg-ok"
                   : sourceMeta.tone === "warn"
-                  ? "bg-amber-500"
-                  : "bg-red-500"
+                  ? "bg-warn"
+                  : "bg-danger"
               }`}
             />
-            <span className="text-sm font-semibold text-[var(--text-main)]">
+            <span className="text-sm font-semibold text-ink">
               {sourceMeta.label}
             </span>
           </div>
 
-          <dl className="mt-4 space-y-2 text-sm text-[var(--text-muted)]">
+          <dl className="mt-4 space-y-2 text-sm text-muted">
             <div className="flex justify-between gap-4">
               <dt>Última actualización</dt>
-              <dd className="text-[var(--text-main)]">{formatDate(credential?.updatedAt)}</dd>
+              <dd className="text-ink">{formatDate(credential?.updatedAt)}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt>Última verificación</dt>
-              <dd className="text-[var(--text-main)]">{formatDate(credential?.lastVerifiedAt)}</dd>
+              <dd className="text-ink">{formatDate(credential?.lastVerifiedAt)}</dd>
             </div>
             <div className="flex justify-between gap-4">
               <dt>Cuenta Drive</dt>
-              <dd className="text-[var(--text-main)]">
+              <dd className="text-ink">
                 {verification?.ok
                   ? verification.email || verification.displayName || "verificada"
                   : credential?.lastVerifiedOk
@@ -280,7 +280,7 @@ function GoogleDriveIntegration() {
           </dl>
 
           {credential?.lastVerifiedError && (
-            <p className="mt-3 text-xs text-red-700">
+            <p className="mt-3 text-xs text-danger-ink">
               Último error: {credential.lastVerifiedError}
             </p>
           )}
@@ -290,7 +290,7 @@ function GoogleDriveIntegration() {
               type="button"
               onClick={() => loadStatus({ verify: true })}
               disabled={isVerifying}
-              className="px-3 py-1.5 text-sm bg-gray-200 text-gray-800 rounded hover:bg-gray-300 disabled:opacity-50"
+              className="px-3 py-1.5 text-sm bg-surface-3 text-ink rounded hover:bg-surface-3 disabled:opacity-50"
             >
               {isVerifying ? "Probando..." : "Probar conexión"}
             </button>
@@ -298,7 +298,7 @@ function GoogleDriveIntegration() {
               <button
                 type="button"
                 onClick={removeCredential}
-                className="px-3 py-1.5 text-sm bg-red-100 text-red-700 rounded hover:bg-red-200"
+                className="px-3 py-1.5 text-sm bg-danger-bg text-danger-ink rounded hover:bg-danger-bg"
               >
                 Eliminar credencial
               </button>
@@ -306,11 +306,11 @@ function GoogleDriveIntegration() {
           </div>
         </div>
 
-        <div className="rounded-[20px] border border-[var(--line-soft)] bg-white/70 p-5">
-          <p className="text-xs font-bold uppercase tracking-[0.18em] text-[var(--text-soft)]">
+        <div className="rounded-card border border-line bg-card p-5">
+          <p className="text-xs font-bold uppercase tracking-[0.18em] text-muted">
             Conectar cuenta
           </p>
-          <p className="mt-2 text-sm text-[var(--text-muted)]">
+          <p className="mt-2 text-sm text-muted">
             Autoriza la cuenta de Google que será dueña de los archivos. Se abre una ventana
             emergente; al terminar, esta tarjeta se actualiza automáticamente.
           </p>
@@ -318,7 +318,7 @@ function GoogleDriveIntegration() {
             type="button"
             onClick={startOAuthPopup}
             disabled={!oauthAvailable || isConnecting}
-            className="mt-4 px-4 py-2 bg-[var(--brand)] text-white rounded hover:opacity-90 disabled:opacity-50"
+            className="mt-4 px-4 py-2 bg-accent text-on-accent rounded hover:opacity-90 disabled:opacity-50"
           >
             {isConnecting
               ? "Esperando autorización..."
@@ -327,7 +327,7 @@ function GoogleDriveIntegration() {
               : "Conectar con Google"}
           </button>
           {!oauthAvailable && (
-            <p className="mt-3 text-xs text-amber-700">
+            <p className="mt-3 text-xs text-warn-ink">
               Faltan credenciales de la app OAuth (GOOGLE_OAUTH_CLIENT_ID, CLIENT_SECRET,
               REDIRECT_URI) en el servidor.
             </p>
@@ -335,11 +335,11 @@ function GoogleDriveIntegration() {
         </div>
       </div>
 
-      <details className="mt-6 rounded-[20px] border border-[var(--line-soft)] bg-white/70 p-5">
-        <summary className="cursor-pointer text-sm font-semibold text-[var(--text-main)]">
+      <details className="mt-6 rounded-card border border-line bg-card p-5">
+        <summary className="cursor-pointer text-sm font-semibold text-ink">
           Pegar refresh token manualmente (alternativa)
         </summary>
-        <p className="mt-3 text-sm text-[var(--text-muted)]">
+        <p className="mt-3 text-sm text-muted">
           Si ya tienes un refresh token (por ejemplo del flujo anterior), pégalo aquí y se
           guardará en la base de datos.
         </p>
@@ -349,12 +349,12 @@ function GoogleDriveIntegration() {
             onChange={(event) => setManualToken(event.target.value)}
             rows={3}
             placeholder="1//0g..."
-            className="w-full rounded border border-gray-300 p-2 font-mono text-xs"
+            className="w-full rounded border border-field-border p-2 font-mono text-xs"
           />
           <button
             type="submit"
             disabled={isSavingManual}
-            className="px-3 py-1.5 text-sm bg-gray-800 text-white rounded hover:bg-gray-700 disabled:opacity-50"
+            className="px-3 py-1.5 text-sm bg-ink text-card rounded hover:opacity-90 disabled:opacity-50"
           >
             {isSavingManual ? "Guardando..." : "Guardar token"}
           </button>

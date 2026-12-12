@@ -154,7 +154,7 @@ function TagManagement() {
 
 
     if (isLoading) {
-        return <div className="text-center text-[var(--text-muted)]">Cargando etiquetas...</div>;
+        return <div className="text-center text-muted">Cargando etiquetas...</div>;
     }
 
     if (error) {
@@ -164,8 +164,8 @@ function TagManagement() {
 
     return (
         <div>
-            <h2 className="text-2xl text-[var(--text-main)]">Gestión de Etiquetas</h2>
-            <p className="mt-2 mb-6 text-sm text-[var(--text-muted)]">
+            <h2 className="text-2xl text-ink">Gestión de Etiquetas</h2>
+            <p className="mt-2 mb-6 text-sm text-muted">
                 Ordena la clasificación del contenido con una vista más simple y centrada en mantenimiento rápido.
             </p>
 
@@ -182,16 +182,16 @@ function TagManagement() {
                 <table className="app-table">
                     <thead>
                         <tr>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Nombre</th>
-                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Creado Por</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Nombre</th>
+                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Creado Por</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
                         {tags.map((tag) => (
                             <tr key={tag._id}>
-                                <td className="whitespace-nowrap text-sm font-medium text-[var(--text-main)]">{tag.name}</td>
-                                <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">{tag.createdBy?.username || 'N/A'}</td> {/* Mostrar nombre del creador */}
+                                <td className="whitespace-nowrap text-sm font-medium text-ink">{tag.name}</td>
+                                <td className="whitespace-nowrap text-sm text-muted">{tag.createdBy?.username || 'N/A'}</td> {/* Mostrar nombre del creador */}
                                 <td className="whitespace-nowrap text-right text-sm font-medium">
                                     <button
                                         onClick={() => openEditModal(tag)}
@@ -248,14 +248,14 @@ function TagManagement() {
                         <strong>"{selectedTag?.name}"</strong>?
                     </p>
                      {formError && ( // Mostrar error si hay un problema al eliminar
-                        <p className="text-red-500 text-sm mb-3 bg-red-50 p-2 rounded">{formError}</p>
+                        <p className="text-danger text-sm mb-3 bg-danger-bg p-2 rounded">{formError}</p>
                      )}
                     <div className="flex justify-center gap-4">
                         <button
                             type="button"
                             onClick={closeDeleteConfirmModal}
                             disabled={isSubmitting}
-                            className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 focus:outline-none"
+                            className="px-4 py-2 bg-surface-3 text-ink rounded hover:bg-surface-3 focus:outline-none"
                         >
                             Cancelar
                         </button>
@@ -263,7 +263,7 @@ function TagManagement() {
                             type="button"
                             onClick={handleDeleteTag}
                             disabled={isSubmitting}
-                            className={`px-4 py-2 text-white bg-red-600 rounded hover:bg-red-800 focus:outline-none ${
+                            className={`px-4 py-2 text-danger-on bg-danger rounded hover:brightness-95 focus:outline-none ${
                                 isSubmitting ? "opacity-50 cursor-not-allowed" : ""
                             }`}
                         >

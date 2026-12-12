@@ -18,18 +18,18 @@ const ACTION_LABELS = {
 };
 
 const ACTION_COLORS = {
-  upload: "bg-blue-100 text-blue-800",
-  add_link: "bg-blue-100 text-blue-800",
-  approve: "bg-green-100 text-green-800",
-  reject: "bg-red-100 text-red-800",
-  delete_file: "bg-red-100 text-red-800",
-  delete_folder: "bg-red-100 text-red-800",
-  move_file: "bg-yellow-100 text-yellow-800",
-  move_folder: "bg-yellow-100 text-yellow-800",
-  update_file: "bg-gray-100 text-gray-800",
-  update_folder: "bg-gray-100 text-gray-800",
-  create_folder: "bg-emerald-100 text-emerald-800",
-  update_settings: "bg-purple-100 text-purple-800",
+  upload: "bg-info-bg text-info-ink",
+  add_link: "bg-info-bg text-info-ink",
+  approve: "bg-ok-bg text-ok-ink",
+  reject: "bg-danger-bg text-danger-ink",
+  delete_file: "bg-danger-bg text-danger-ink",
+  delete_folder: "bg-danger-bg text-danger-ink",
+  move_file: "bg-warn-bg text-warn-ink",
+  move_folder: "bg-warn-bg text-warn-ink",
+  update_file: "bg-surface-2 text-ink",
+  update_folder: "bg-surface-2 text-ink",
+  create_folder: "bg-ok-bg text-ok-ink",
+  update_settings: "bg-violet-bg text-violet-ink",
 };
 
 function AuditLogView() {
@@ -77,7 +77,7 @@ function AuditLogView() {
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3">
-        <h3 className="text-lg font-semibold text-[var(--text-main)]">
+        <h3 className="text-lg font-semibold text-ink">
           Registro de actividad
         </h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -124,7 +124,7 @@ function AuditLogView() {
 
       <div className="overflow-x-auto">
         <table className="w-full text-sm">
-          <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
+          <thead className="text-left text-xs uppercase tracking-wide text-muted">
             <tr>
               <th className="px-3 py-2">Fecha</th>
               <th className="px-3 py-2">Usuario</th>
@@ -136,47 +136,47 @@ function AuditLogView() {
           <tbody>
             {isLoading && items.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-4 text-center text-[var(--text-muted)]">
+                <td colSpan={5} className="px-3 py-4 text-center text-muted">
                   Cargando...
                 </td>
               </tr>
             )}
             {!isLoading && items.length === 0 && (
               <tr>
-                <td colSpan={5} className="px-3 py-4 text-center text-[var(--text-muted)]">
+                <td colSpan={5} className="px-3 py-4 text-center text-muted">
                   Sin eventos para los filtros seleccionados.
                 </td>
               </tr>
             )}
             {items.map((item) => (
-              <tr key={item._id} className="border-t border-[var(--line-soft)]">
-                <td className="px-3 py-2 align-top text-xs text-[var(--text-muted)]">
+              <tr key={item._id} className="border-t border-line">
+                <td className="px-3 py-2 align-top text-xs text-muted">
                   {format(new Date(item.createdAt), "dd/MM/yyyy HH:mm")}
                 </td>
                 <td className="px-3 py-2 align-top">
-                  <p className="font-medium text-[var(--text-main)]">
+                  <p className="font-medium text-ink">
                     {item.actor?.username || item.actorUsername || "?"}
                   </p>
-                  <p className="text-xs text-[var(--text-soft)]">
+                  <p className="text-xs text-muted">
                     {item.actor?.email || item.actorEmail || ""}
                   </p>
                 </td>
                 <td className="px-3 py-2 align-top">
                   <span
                     className={`rounded-full px-2 py-1 text-xs font-semibold ${
-                      ACTION_COLORS[item.action] || "bg-gray-100 text-gray-800"
+                      ACTION_COLORS[item.action] || "bg-surface-2 text-ink"
                     }`}
                   >
                     {ACTION_LABELS[item.action] || item.action}
                   </span>
                 </td>
                 <td className="px-3 py-2 align-top">
-                  <p className="text-sm text-[var(--text-main)]">
+                  <p className="text-sm text-ink">
                     {item.targetName || "—"}
                   </p>
-                  <p className="text-xs text-[var(--text-soft)]">{item.targetType}</p>
+                  <p className="text-xs text-muted">{item.targetType}</p>
                 </td>
-                <td className="px-3 py-2 align-top text-xs text-[var(--text-muted)]">
+                <td className="px-3 py-2 align-top text-xs text-muted">
                   {item.metadata && Object.keys(item.metadata).length > 0
                     ? renderMetadata(item.metadata)
                     : "—"}
@@ -188,7 +188,7 @@ function AuditLogView() {
       </div>
 
       <div className="flex items-center justify-between">
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-xs text-muted">
           {pagination.totalItems} eventos
         </p>
         <div className="flex gap-2">
@@ -202,7 +202,7 @@ function AuditLogView() {
           >
             Anterior
           </button>
-          <span className="self-center text-xs text-[var(--text-muted)]">
+          <span className="self-center text-xs text-muted">
             {pagination.page} / {pagination.totalPages}
           </span>
           <button

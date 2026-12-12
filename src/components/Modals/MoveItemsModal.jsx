@@ -41,12 +41,12 @@ function FolderTreeNode({
         type="button"
         disabled={isExcluded}
         onClick={() => onSelect(node._id)}
-        className={`flex w-full items-center gap-2 rounded-[12px] px-2 py-1.5 text-left text-sm ${
+        className={`flex w-full items-center gap-2 rounded-ctl px-2 py-1.5 text-left text-sm ${
           isExcluded
-            ? "cursor-not-allowed text-[var(--text-soft)] line-through"
+            ? "cursor-not-allowed text-muted line-through"
             : selectedId === node._id
-            ? "bg-[var(--brand)] text-white"
-            : "hover:bg-white/80 text-[var(--text-main)]"
+            ? "bg-accent text-on-accent"
+            : "hover:bg-card text-ink"
         }`}
         style={{ paddingLeft: `${level * 14 + 6}px` }}
       >
@@ -194,7 +194,7 @@ function MoveItemsModal({ isOpen, onClose, items, onMoved }) {
     <Modal isOpen={isOpen} onClose={onClose} title={moveLabel}>
       <div className="space-y-3">
         {!hasFiles && (
-          <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+          <label className="flex items-center gap-2 text-sm text-ink">
             <input
               type="checkbox"
               checked={allowRoot}
@@ -207,9 +207,9 @@ function MoveItemsModal({ isOpen, onClose, items, onMoved }) {
           </label>
         )}
 
-        <div className="max-h-[360px] overflow-y-auto rounded-[16px] bg-white/70 p-2">
+        <div className="max-h-[360px] overflow-y-auto rounded-card bg-card p-2">
           {isLoading && (
-            <p className="px-2 py-3 text-sm text-[var(--text-muted)]">
+            <p className="px-2 py-3 text-sm text-muted">
               Cargando carpetas...
             </p>
           )}

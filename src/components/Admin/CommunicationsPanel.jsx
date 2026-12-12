@@ -174,16 +174,16 @@ function CommunicationsPanel() {
   return (
     <div className="space-y-6">
       <div>
-        <h3 className="text-lg font-semibold text-[var(--text-main)]">
+        <h3 className="text-lg font-semibold text-ink">
           Comunicaciones por correo
         </h3>
-        <p className="mt-1 text-sm text-[var(--text-muted)]">
+        <p className="mt-1 text-sm text-muted">
           Envía mensajes a los usuarios. La firma de tu perfil se agrega al
           final automáticamente.
         </p>
       </div>
 
-      <section className="space-y-4 rounded-[20px] bg-white/80 p-4 shadow-sm sm:p-5">
+      <section className="space-y-4 rounded-card bg-card p-4 shadow-sm sm:p-5">
         <div>
           <label className="field-label">Asunto</label>
           <input
@@ -213,8 +213,8 @@ function CommunicationsPanel() {
                 key={opt.value}
                 className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors ${
                   audience === opt.value
-                    ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                    : "border-[var(--line-soft)] bg-white text-[var(--text-main)]"
+                    ? "border-accent bg-accent text-on-accent"
+                    : "border-line bg-card text-ink"
                 }`}
               >
                 <input
@@ -232,8 +232,8 @@ function CommunicationsPanel() {
         </div>
 
         {audience === "roles" && (
-          <div className="rounded-[14px] bg-[var(--surface-1)] p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-soft)]">
+          <div className="rounded-card bg-surface-2 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
               Roles seleccionados
             </p>
             <div className="flex flex-wrap gap-2">
@@ -244,8 +244,8 @@ function CommunicationsPanel() {
                     key={r.value}
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${
                       checked
-                        ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                        : "border-[var(--line-soft)] bg-white text-[var(--text-main)]"
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-card text-ink"
                     }`}
                   >
                     <input
@@ -269,8 +269,8 @@ function CommunicationsPanel() {
         )}
 
         {audience === "groups" && (
-          <div className="rounded-[14px] bg-[var(--surface-1)] p-3">
-            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--text-soft)]">
+          <div className="rounded-card bg-surface-2 p-3">
+            <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-muted">
               Grupos seleccionados
             </p>
             <div className="flex flex-wrap gap-2">
@@ -281,8 +281,8 @@ function CommunicationsPanel() {
                     key={g._id}
                     className={`cursor-pointer rounded-full border px-3 py-1.5 text-sm ${
                       checked
-                        ? "border-[var(--brand)] bg-[var(--brand)] text-white"
-                        : "border-[var(--line-soft)] bg-white text-[var(--text-main)]"
+                        ? "border-accent bg-accent text-on-accent"
+                        : "border-line bg-card text-ink"
                     }`}
                   >
                     <input
@@ -302,7 +302,7 @@ function CommunicationsPanel() {
                 );
               })}
               {!allGroups.length && (
-                <p className="text-xs text-[var(--text-muted)]">
+                <p className="text-xs text-muted">
                   No hay grupos creados.
                 </p>
               )}
@@ -311,16 +311,16 @@ function CommunicationsPanel() {
         )}
 
         {audience === "users" && (
-          <div className="rounded-[14px] bg-[var(--surface-1)] p-3">
+          <div className="rounded-card bg-surface-2 p-3">
             <div className="mb-2 flex items-center justify-between">
-              <p className="text-xs font-semibold uppercase tracking-wide text-[var(--text-soft)]">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted">
                 Usuarios ({selectedUserIds.length})
               </p>
               {selectedUserIds.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setSelectedUserIds([])}
-                  className="text-xs text-[var(--text-muted)] hover:underline"
+                  className="text-xs text-muted hover:underline"
                 >
                   Limpiar
                 </button>
@@ -339,7 +339,7 @@ function CommunicationsPanel() {
                 return (
                   <label
                     key={u._id}
-                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-white"
+                    className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-card"
                   >
                     <input
                       type="checkbox"
@@ -352,27 +352,27 @@ function CommunicationsPanel() {
                         )
                       }
                     />
-                    <span className="font-medium text-[var(--text-main)]">
+                    <span className="font-medium text-ink">
                       {u.username}
                     </span>
-                    <span className="text-xs text-[var(--text-muted)]">
+                    <span className="text-xs text-muted">
                       {u.email}
                     </span>
-                    <span className="ml-auto text-[10px] uppercase text-[var(--text-soft)]">
+                    <span className="ml-auto text-[10px] uppercase text-muted">
                       {u.role}
                     </span>
                   </label>
                 );
               })}
               {!filteredUsers.length && (
-                <p className="text-xs text-[var(--text-muted)]">Sin resultados.</p>
+                <p className="text-xs text-muted">Sin resultados.</p>
               )}
             </div>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-[var(--line-soft)] pt-3">
-          <label className="flex items-center gap-2 text-xs text-[var(--text-muted)]">
+        <div className="flex flex-wrap items-center gap-2 border-t border-line pt-3">
+          <label className="flex items-center gap-2 text-xs text-muted">
             Programar para:
             <input
               type="datetime-local"
@@ -384,7 +384,7 @@ function CommunicationsPanel() {
               <button
                 type="button"
                 onClick={() => setScheduledFor("")}
-                className="text-xs text-[var(--text-muted)] hover:underline"
+                className="text-xs text-muted hover:underline"
               >
                 Limpiar
               </button>
@@ -392,7 +392,7 @@ function CommunicationsPanel() {
           </label>
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[var(--line-soft)] pt-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-3">
           <div className="text-sm">
             <button
               type="button"
@@ -403,7 +403,7 @@ function CommunicationsPanel() {
               {isCalcPreview ? "Calculando..." : "Calcular destinatarios"}
             </button>
             {recipientPreview && (
-              <span className="ml-3 text-[var(--text-muted)]">
+              <span className="ml-3 text-muted">
                 {recipientPreview.total} destinatarios
                 {recipientPreview.sample?.length > 0 &&
                   ` (ej: ${recipientPreview.sample.slice(0, 3).join(", ")})`}
@@ -437,17 +437,17 @@ function CommunicationsPanel() {
 
         {error && <p className="status-error">{error}</p>}
         {success && (
-          <p className="rounded-[12px] bg-green-50 px-3 py-2 text-sm text-green-700">
+          <p className="rounded-ctl bg-ok-bg px-3 py-2 text-sm text-ok-ink">
             {success}
           </p>
         )}
       </section>
 
-      <section className="space-y-3 rounded-[20px] bg-white/80 p-4 shadow-sm sm:p-5">
-        <h4 className="text-base font-semibold text-[var(--text-main)]">
+      <section className="space-y-3 rounded-card bg-card p-4 shadow-sm sm:p-5">
+        <h4 className="text-base font-semibold text-ink">
           Mi firma
         </h4>
-        <p className="text-xs text-[var(--text-muted)]">
+        <p className="text-xs text-muted">
           Se agregará al final de cada correo que envíes desde este panel.
         </p>
         {signatureLoaded ? (
@@ -469,13 +469,13 @@ function CommunicationsPanel() {
             </div>
           </>
         ) : (
-          <p className="text-sm text-[var(--text-muted)]">Cargando firma...</p>
+          <p className="text-sm text-muted">Cargando firma...</p>
         )}
       </section>
 
-      <section className="space-y-3 rounded-[20px] bg-white/80 p-4 shadow-sm sm:p-5">
+      <section className="space-y-3 rounded-card bg-card p-4 shadow-sm sm:p-5">
         <div className="flex items-center justify-between">
-          <h4 className="text-base font-semibold text-[var(--text-main)]">
+          <h4 className="text-base font-semibold text-ink">
             Historial
           </h4>
           <button
@@ -489,7 +489,7 @@ function CommunicationsPanel() {
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
-            <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
+            <thead className="text-left text-xs uppercase tracking-wide text-muted">
               <tr>
                 <th className="px-2 py-2">Fecha</th>
                 <th className="px-2 py-2">Asunto</th>
@@ -502,14 +502,14 @@ function CommunicationsPanel() {
             <tbody>
               {historyLoading && history.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-2 py-3 text-center text-[var(--text-muted)]">
+                  <td colSpan={6} className="px-2 py-3 text-center text-muted">
                     Cargando...
                   </td>
                 </tr>
               )}
               {!historyLoading && history.length === 0 && (
                 <tr>
-                  <td colSpan={6} className="px-2 py-3 text-center text-[var(--text-muted)]">
+                  <td colSpan={6} className="px-2 py-3 text-center text-muted">
                     Aún no se han enviado comunicaciones.
                   </td>
                 </tr>
@@ -518,42 +518,42 @@ function CommunicationsPanel() {
                 const isScheduled = item.status === "scheduled";
                 const dateToShow = isScheduled ? item.scheduledFor : item.sentAt;
                 return (
-                  <tr key={item._id} className="border-t border-[var(--line-soft)]">
-                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                  <tr key={item._id} className="border-t border-line">
+                    <td className="px-2 py-2 text-xs text-muted">
                       {dateToShow
                         ? format(new Date(dateToShow), "dd/MM/yyyy HH:mm")
                         : "—"}
                       {isScheduled && (
-                        <span className="ml-1 rounded-full bg-amber-100 px-1.5 py-0.5 text-[9px] font-semibold text-amber-800">
+                        <span className="ml-1 rounded-full bg-warn-bg px-1.5 py-0.5 text-[9px] font-semibold text-warn-ink">
                           PROGRAMADO
                         </span>
                       )}
                       {item.status === "failed" && (
-                        <span className="ml-1 rounded-full bg-red-100 px-1.5 py-0.5 text-[9px] font-semibold text-red-800">
+                        <span className="ml-1 rounded-full bg-danger-bg px-1.5 py-0.5 text-[9px] font-semibold text-danger-ink">
                           ERROR
                         </span>
                       )}
                       {item.status === "cancelled" && (
-                        <span className="ml-1 rounded-full bg-gray-200 px-1.5 py-0.5 text-[9px] font-semibold text-gray-700">
+                        <span className="ml-1 rounded-full bg-surface-3 px-1.5 py-0.5 text-[9px] font-semibold text-ink">
                           CANCELADO
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-2 font-medium text-[var(--text-main)]">
+                    <td className="px-2 py-2 font-medium text-ink">
                       {item.subject}
                     </td>
-                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                    <td className="px-2 py-2 text-xs text-muted">
                       {describeAudience(item)}
                     </td>
-                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                    <td className="px-2 py-2 text-xs text-muted">
                       {isScheduled ? "—" : item.recipientCount}
                       {item.errorCount > 0 && (
-                        <span className="ml-1 text-red-600">
+                        <span className="ml-1 text-danger">
                           ({item.errorCount} err)
                         </span>
                       )}
                     </td>
-                    <td className="px-2 py-2 text-xs text-[var(--text-muted)]">
+                    <td className="px-2 py-2 text-xs text-muted">
                       {item.sender?.username || item.senderName}
                     </td>
                     <td className="px-2 py-2 text-right">
@@ -570,7 +570,7 @@ function CommunicationsPanel() {
                                 toast.error(err?.response?.data?.message || "Error.");
                               }
                             }}
-                            className="text-xs text-red-600 hover:underline"
+                            className="text-xs text-danger hover:underline"
                           >
                             Cancelar
                           </button>
@@ -578,7 +578,7 @@ function CommunicationsPanel() {
                         <button
                           type="button"
                           onClick={() => setViewItem(item)}
-                          className="text-xs text-[var(--brand)] hover:underline"
+                          className="text-xs text-accent-ink hover:underline"
                         >
                           Ver
                         </button>
@@ -594,16 +594,16 @@ function CommunicationsPanel() {
 
       {viewItem && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-velo p-4"
           onClick={() => setViewItem(null)}
         >
           <div
-            className="glass-panel max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-[24px] p-6"
+            className="glass-panel max-h-[80vh] w-full max-w-2xl overflow-y-auto rounded-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-wide text-[var(--text-soft)]">
+                <p className="text-xs uppercase tracking-wide text-muted">
                   {viewItem.sentAt
                     ? format(new Date(viewItem.sentAt), "dd/MM/yyyy HH:mm")
                     : viewItem.scheduledFor
@@ -612,20 +612,20 @@ function CommunicationsPanel() {
                   ·{" "}
                   {viewItem.sender?.username || viewItem.senderName}
                 </p>
-                <h3 className="mt-1 text-lg font-semibold text-[var(--text-main)]">
+                <h3 className="mt-1 text-lg font-semibold text-ink">
                   {viewItem.subject}
                 </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setViewItem(null)}
-                className="rounded-full bg-white p-1.5 text-[var(--text-muted)] shadow-sm"
+                className="rounded-full bg-card p-1.5 text-muted shadow-sm"
               >
                 ✕
               </button>
             </div>
             <div
-              className="tiptap-content rounded-[12px] bg-white p-4 text-sm text-[var(--text-main)]"
+              className="tiptap-content rounded-ctl bg-card p-4 text-sm text-ink"
               dangerouslySetInnerHTML={{ __html: viewItem.bodyHtml }}
             />
           </div>

@@ -48,9 +48,9 @@ function ChangePasswordForm() {
     };
 
     return (
-        <section className="soft-panel rounded-[28px] p-5 sm:p-6">
-            <div className="mb-5 border-b border-[var(--line-soft)] pb-4">
-                <h3 className="text-xl text-[var(--text-main)]">Cambiar contraseña</h3>
+        <section className="soft-panel rounded-card p-5 sm:p-6">
+            <div className="mb-5 border-b border-line pb-4">
+                <h3 className="text-xl text-ink">Cambiar contraseña</h3>
             </div>
             <form onSubmit={handleSubmit} className="space-y-5">
                 <div>

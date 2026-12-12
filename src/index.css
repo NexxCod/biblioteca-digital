@@ -1,342 +1,1027 @@
-@import url("https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap");
+/* ============================================================
+   Biblioteca digital — sistema visual
+   Calcado de «Sala de lectura», la identidad de Preinforme Analytics
+   (public/styles.css de preinforme-analytics): los mismos tokens, las
+   mismas tres voces y el mismo ritmo de tarjetas, para que pasar de una
+   aplicación a la otra no se note.
+
+   Reglas que no se ven a simple vista:
+   - Ningún color fijo en los componentes: todo sale de los tokens de abajo,
+     expuestos a Tailwind en @theme (bg-card, text-ink, text-muted,
+     border-line, bg-accent, text-on-accent, bg-danger-bg…). Así el modo
+     oscuro cambia solo, sin reglas «[data-theme=dark] .bg-white».
+   - Texto sobre el acento va en text-on-accent (blanco en claro, tinta
+     oscura en oscuro, donde el acento es menta clara). Nunca text-white.
+   - Cada par texto/fondo cumple AA; el ratio va anotado como en Preinforme.
+   ============================================================ */
+
 @import "tailwindcss";
 @import "react-tooltip/dist/react-tooltip.css";
 
+/* Tres voces, autoalojadas (en la red del hospital los CDN suelen estar
+   bloqueados): Bricolage Grotesque para títulos y cifras, Inter para la
+   interfaz, Source Code Pro solo para claves y atajos. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./assets/fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/source-code-pro-latin-400-normal.woff2") format("woff2");
+}
+
+/* ── Tokens (claro) ─────────────────────────────────────────────────── */
 :root {
-  --bg-main: #f4f0e8;
-  --bg-accent: #dce7e4;
-  --bg-soft: rgba(255, 255, 255, 0.72);
-  --panel-strong: rgba(255, 255, 255, 0.84);
-  --panel-muted: rgba(250, 248, 244, 0.92);
-  --line-soft: rgba(42, 61, 54, 0.12);
-  --line-strong: rgba(18, 42, 37, 0.18);
-  --text-main: #18312d;
-  --text-muted: #5b6f68;
-  --text-soft: #7b8b85;
-  --brand: #154a43;
-  --brand-strong: #0d362f;
-  --brand-soft: #dbece7;
-  --warm: #c9774d;
-  --warm-soft: #f4e1d5;
-  --shadow-soft: 0 20px 60px rgba(39, 57, 52, 0.08);
-  --shadow-card: 0 14px 40px rgba(22, 36, 31, 0.08);
-  --radius-xl: 28px;
-  --radius-lg: 22px;
-  --radius-md: 16px;
+  --accent: #0B7D6B;        /* 5,1:1 sobre blanco */
+  --accent-2: #096B5C;      /* al pasar por encima; blanco encima da 6,4:1 */
+  --accent-soft: #E0F3EF;
+  --accent-ink: #086052;    /* texto acentuado sobre claro, 6,5:1 */
+  --on-accent: #ffffff;
+  --danger-on: #ffffff;
+
+  /* Borde de CONTROLES (campos): 3:1 mínimo (WCAG 1.4.11). */
+  --field-border: #7C879C;  /* 3,6:1 sobre blanco */
+  --placeholder: #636E84;   /* 5,1:1 */
+  --campo: #FFFFFF;
+
+  /* Superficies y tinta */
+  --bg: #F3F5FA;
+  --card: #FFFFFF;
+  --surface-2: #F0F3F9;
+  --surface-3: #E6EBF4;
+  --ink: #111727;
+  --muted: #566178;         /* 6,2:1 sobre blanco, 5,7:1 sobre --bg */
+  --line: #DDE3EE;
+  --rule: #C3CCDC;
+
+  /* Semánticos: sólido, fondo teñido y tinta legible sobre él */
+  --ok: #23824E;       --ok-bg: #E2F3E8;      --ok-ink: #1B5E38;      /* 6,7:1 */
+  --warn: #A3540F;     --warn-bg: #F8EBDD;    --warn-ink: #7A3D08;    /* 7,2:1 */
+  --danger: #C22F45;   --danger-bg: #FBE4E7;  --danger-ink: #8E1D30;  /* 7,3:1 */
+  --info: #1F6FC4;     --info-bg: #E2EEFB;    --info-ink: #17528F;    /* 6,8:1 */
+  --violet: #6B4FD8;   --violet-bg: #ECE8FC;  --violet-ink: #4A34A6;
+
+  --hl-warn: #FCF5EC;
+  --hl-ok: #EFF8F2;
+  --hl-danger: #FDF0F2;
+  --hl-info: #EEF4FC;
+
+  /* El espectro: el tono de cada tipo de archivo sale de aquí (como las
+     modalidades en Preinforme: el mismo tipo, el mismo color en todas partes). */
+  --mod-tc: #1F6FC4;
+  --mod-rm: #6B4FD8;
+  --mod-eco: #4B7A1E;
+  --mod-rx: #A3540F;
+  --mod-mamo: #B8327A;
+  --mod-interv: #C2452A;
+  --mod-mixta: #4D5B8C;
+  --espectro: linear-gradient(90deg, #0B7D6B, #1F6FC4 28%, #6B4FD8 52%, #B8327A 76%, #A3540F);
+  --grad-marca: linear-gradient(135deg, #0B7D6B, #1F6FC4);
+  --grad-boton: linear-gradient(135deg, #0B7D6B, #17689E);
+  --lienzo: radial-gradient(1100px 520px at 88% -12%, rgba(31, 111, 196, 0.07), transparent 62%),
+            radial-gradient(900px 480px at 6% -18%, rgba(11, 125, 107, 0.06), transparent 58%);
+  --brillo-tarjeta: none;
+
+  /* Tres voces */
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* La puerta (login): grafito en los dos temas */
+  --sidebar-bg: #0D111B;
+  --sidebar-ink: #CDD4E2;
+  --sidebar-line: rgba(160, 170, 191, 0.13);
+
+  /* Forma y elevación */
+  --radius: 14px;
+  --radius-sm: 9px;
+  --radius-ctl: 10px;
+  --shadow: 0 1px 2px rgba(17, 23, 39, 0.05), 0 8px 24px -16px rgba(17, 23, 39, 0.18);
+  --shadow-lg: 0 24px 60px -20px rgba(17, 23, 39, 0.35);
+  --focus: 0 0 0 3px rgba(11, 125, 107, 0.25);
+  --velo: rgba(17, 23, 39, 0.55);
+
+  --t-fast: 150ms ease;
+  --t-med: 220ms ease;
+
+  /* La estrella de favoritos: ámbar con su par oscuro. */
+  --star: #B8860B;
+
+  /* Alias de los nombres antiguos: las pantallas que aún no se rediseñaron
+     (Administración, modales) los usan y así ya hablan la paleta nueva. */
+  --bg-main: var(--bg);
+  --bg-soft: var(--surface-2);
+  --text-main: var(--ink);
+  --text-muted: var(--muted);
+  --text-soft: var(--muted);
+  --line-soft: var(--line);
+  --line-strong: var(--rule);
+  --brand: var(--accent);
+  --brand-strong: var(--accent-ink);
+  --brand-soft: var(--accent-soft);
+  --brand-bg: var(--accent);
+  --brand-bg-strong: var(--accent-2);
+  --warm: var(--warn);
+  --warm-soft: var(--warn-bg);
+  --panel-strong: var(--card);
+  --panel-muted: var(--card);
+  --surface-1: var(--surface-2);
+  color-scheme: light;
 }
 
-* {
-  box-sizing: border-box;
+/* ── Tokens (oscuro): se diseña primero, el claro lo sigue ─────────── */
+:root[data-theme="dark"] {
+  --accent: #45D6B5;        /* menta: 9,8:1 sobre la tarjeta */
+  --accent-2: #6FE6CB;
+  --accent-soft: #12332F;
+  --accent-ink: #7BE8D0;
+  --on-accent: #04221C;     /* sobre el acento claro va tinta oscura (9,2:1) */
+  --danger-on: #2B0A10;
+  --field-border: #66738F;  /* 3,7:1 sobre la tarjeta */
+  --placeholder: #909BB2;   /* 6,4:1 */
+  --campo: #0E121B;
+
+  --bg: #0B0E14;
+  --card: #131824;
+  --surface-2: #1A2030;
+  --surface-3: #232B3E;
+  --ink: #EDF0F7;
+  --muted: #A0AABF;         /* 7,6:1 sobre la tarjeta */
+  --line: #262E40;
+  --rule: #364057;
+
+  --ok: #5FD68A;       --ok-bg: #12301F;      --ok-ink: #BDF0CF;
+  --warn: #FFB85C;     --warn-bg: #3A2A12;    --warn-ink: #FFDFB0;
+  --danger: #FF7B8A;   --danger-bg: #3D1A20;  --danger-ink: #FFC9CF;
+  --info: #62B6FF;     --info-bg: #13293F;    --info-ink: #BFDFFF;
+  --violet: #B79CFF;   --violet-bg: #251F42;  --violet-ink: #DCD0FF;
+
+  --hl-warn: #241E14;
+  --hl-ok: #132219;
+  --hl-danger: #26161A;
+  --hl-info: #131F2E;
+
+  --mod-tc: #62B6FF;
+  --mod-rm: #B79CFF;
+  --mod-eco: #B4E36A;
+  --mod-rx: #FFB85C;
+  --mod-mamo: #FF8FC7;
+  --mod-interv: #FF8A6B;
+  --mod-mixta: #A9B6E6;
+  --espectro: linear-gradient(90deg, #45D6B5, #62B6FF 28%, #B79CFF 52%, #FF8FC7 76%, #FFB85C);
+  --grad-marca: linear-gradient(135deg, #45D6B5, #62B6FF);
+  --grad-boton: linear-gradient(135deg, #4FE0BE, #62B6FF);
+  --lienzo: radial-gradient(1100px 520px at 88% -12%, rgba(98, 182, 255, 0.11), transparent 62%),
+            radial-gradient(900px 480px at 6% -18%, rgba(69, 214, 181, 0.08), transparent 58%);
+  --brillo-tarjeta: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 140px);
+
+  --sidebar-bg: #080A0F;
+  --sidebar-ink: #C8CFDD;
+  --sidebar-line: rgba(160, 170, 191, 0.11);
+
+  --star: #FFD166;
+
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 32px -20px rgba(0, 0, 0, 0.75);
+  --shadow-lg: 0 28px 70px -22px rgba(0, 0, 0, 0.85);
+  --focus: 0 0 0 3px rgba(69, 214, 181, 0.3);
+  --velo: rgba(3, 5, 10, 0.68);
+  color-scheme: dark;
 }
 
-html {
-  min-height: 100%;
-  scroll-behavior: smooth;
+/* ── Los tokens, como utilidades de Tailwind ───────────────────────── */
+@theme inline {
+  --font-sans: var(--sans);
+  --font-display: var(--display);
+  --font-mono: var(--mono);
+
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-campo: var(--campo);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-field-border: var(--field-border);
+  --color-placeholder: var(--placeholder);
+
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-on: var(--danger-on);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-ink: var(--info-ink);
+  --color-violet: var(--violet);
+  --color-violet-bg: var(--violet-bg);
+  --color-violet-ink: var(--violet-ink);
+  --color-star: var(--star);
+  --color-velo: var(--velo);
+
+  --radius-card: var(--radius);
+  --radius-ctl: var(--radius-ctl);
+
+  --shadow-card: var(--shadow);
+  --shadow-flotante: var(--shadow-lg);
 }
 
-body {
-  min-height: 100vh;
-  margin: 0;
-  color: var(--text-main);
-  font-family: "Manrope", sans-serif;
-  background:
-    radial-gradient(circle at top left, rgba(219, 236, 231, 0.94), transparent 38%),
-    radial-gradient(circle at 85% 18%, rgba(244, 225, 213, 0.88), transparent 28%),
-    linear-gradient(180deg, #faf8f3 0%, #f4f0e8 52%, #ede7dc 100%);
-}
+/* ── Base ───────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    min-height: 100%;
+    /* La barra superior es pegajosa: sin esto tapa el elemento enfocado. */
+    scroll-padding-top: 88px;
+  }
 
-#root {
-  min-height: 100vh;
-}
+  body {
+    min-height: 100vh;
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+    /* El lienzo: dos luces tenues arriba, fijas al desplazar. */
+    background-color: var(--bg);
+    background-image: var(--lienzo);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01";
+    transition: background-color var(--t-med), color var(--t-med);
+  }
 
-h1,
-h2,
-h3,
-h4,
-h5,
-h6 {
-  font-family: "Fraunces", serif;
-  letter-spacing: -0.02em;
-}
+  #root {
+    min-height: 100vh;
+  }
 
-::selection {
-  background: rgba(21, 74, 67, 0.16);
-  color: var(--brand-strong);
-}
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
 
-a,
-button,
-input,
-select,
-textarea {
-  transition:
-    color 160ms ease,
-    background-color 160ms ease,
-    border-color 160ms ease,
-    box-shadow 160ms ease,
-    transform 160ms ease;
-}
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    color: var(--ink);
+  }
 
-button:focus-visible,
-a:focus-visible,
-input:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: none;
-  box-shadow: 0 0 0 4px rgba(21, 74, 67, 0.14);
-}
+  /* El foco es un anillo del acento, igual en todas partes. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
 
-.tooltip-on-top {
-  z-index: 60 !important;
-  backdrop-filter: blur(14px);
-  border: 1px solid rgba(255, 255, 255, 0.55);
-  border-radius: 14px !important;
-  padding: 0.9rem 1rem !important;
-  box-shadow: var(--shadow-card);
-}
+  button,
+  [role="button"],
+  select,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
 
-.page-shell {
-  width: 100%;
-  max-width: 1380px;
-  margin: 0 auto;
-  padding: 28px 18px 56px;
-}
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
 
-.glass-panel {
-  background: var(--panel-strong);
-  border: 1px solid rgba(255, 255, 255, 0.62);
-  box-shadow: var(--shadow-soft);
-  backdrop-filter: blur(18px);
-}
-
-.soft-panel {
-  background: var(--panel-muted);
-  border: 1px solid var(--line-soft);
-  box-shadow: var(--shadow-card);
-}
-
-.section-title {
-  font-size: clamp(1.4rem, 2vw, 2rem);
-  line-height: 1.05;
-}
-
-.eyebrow {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.45rem;
-  padding: 0.45rem 0.85rem;
-  border-radius: 999px;
-  background: rgba(21, 74, 67, 0.08);
-  color: var(--brand);
-  font-size: 0.76rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
-.app-button-primary,
-.app-button-secondary,
-.app-button-ghost,
-.app-button-danger {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.55rem;
-  min-height: 44px;
-  padding: 0.85rem 1.15rem;
-  border-radius: 999px;
-  font-size: 0.94rem;
-  font-weight: 700;
-  border: 1px solid transparent;
-}
-
-.app-button-primary {
-  background: linear-gradient(135deg, var(--brand-bg) 0%, #236158 100%);
-  color: white;
-  box-shadow: 0 12px 28px rgba(21, 74, 67, 0.2);
-}
-
-.app-button-primary:hover {
-  transform: translateY(-1px);
-  background: linear-gradient(135deg, var(--brand-bg-strong) 0%, var(--brand-bg) 100%);
-}
-
-.app-button-secondary {
-  background: rgba(255, 255, 255, 0.72);
-  color: var(--brand);
-  border-color: rgba(21, 74, 67, 0.12);
-}
-
-.app-button-secondary:hover {
-  background: white;
-  border-color: rgba(21, 74, 67, 0.22);
-}
-
-.app-button-ghost {
-  background: transparent;
-  color: var(--text-muted);
-  border-color: rgba(24, 49, 45, 0.08);
-}
-
-.app-button-ghost:hover {
-  background: rgba(255, 255, 255, 0.65);
-  color: var(--text-main);
-}
-
-.app-button-danger {
-  background: #8e2b2b;
-  color: white;
-}
-
-.app-input,
-.app-select,
-.app-textarea {
-  width: 100%;
-  border-radius: 16px;
-  border: 1px solid rgba(24, 49, 45, 0.12);
-  background: rgba(255, 255, 255, 0.88);
-  color: var(--text-main);
-  padding-block: 0.92rem;
-  padding-inline: 1rem;
-  font-size: 0.95rem;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
-}
-
-.app-input-with-icon {
-  padding-left: 3.2rem;
-}
-
-.app-file-input {
-  width: 100%;
-  border-radius: 16px;
-  border: 1px solid rgba(24, 49, 45, 0.12);
-  background: rgba(255, 255, 255, 0.88);
-  color: var(--text-muted);
-  padding: 0.55rem;
-}
-
-.app-file-input::file-selector-button {
-  margin-right: 0.85rem;
-  border: 0;
-  border-radius: 999px;
-  background: var(--brand-soft);
-  color: var(--brand);
-  padding: 0.72rem 1rem;
-  font-weight: 700;
-  cursor: pointer;
-}
-
-.app-input::placeholder,
-.app-textarea::placeholder {
-  color: var(--text-soft);
-}
-
-.app-input:focus,
-.app-select:focus,
-.app-textarea:focus {
-  border-color: rgba(21, 74, 67, 0.35);
-  box-shadow:
-    0 0 0 4px rgba(21, 74, 67, 0.1),
-    inset 0 1px 0 rgba(255, 255, 255, 0.6);
-}
-
-.field-label {
-  display: block;
-  margin-bottom: 0.45rem;
-  color: var(--text-muted);
-  font-size: 0.84rem;
-  font-weight: 700;
-}
-
-.status-error,
-.status-success,
-.status-warning {
-  border-radius: 18px;
-  padding: 0.9rem 1rem;
-  font-size: 0.92rem;
-  font-weight: 600;
-}
-
-.status-error {
-  background: rgba(174, 56, 44, 0.1);
-  border: 1px solid rgba(174, 56, 44, 0.12);
-  color: #8a2c26;
-}
-
-.status-success {
-  background: rgba(31, 115, 85, 0.1);
-  border: 1px solid rgba(31, 115, 85, 0.12);
-  color: #1f5f4f;
-}
-
-.status-warning {
-  background: rgba(201, 119, 77, 0.12);
-  border: 1px solid rgba(201, 119, 77, 0.16);
-  color: #8b4f2e;
-}
-
-.auth-link {
-  color: var(--brand);
-  font-weight: 700;
-}
-
-.auth-link:hover {
-  color: var(--brand-strong);
-}
-
-.app-table-shell {
-  overflow: hidden;
-  border-radius: 24px;
-  border: 1px solid rgba(24, 49, 45, 0.08);
-  background: rgba(255, 255, 255, 0.78);
-  box-shadow: var(--shadow-card);
-}
-
-.app-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.app-table th {
-  padding: 0.95rem 1.2rem;
-  background: rgba(219, 236, 231, 0.46);
-  color: var(--text-muted);
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  text-align: left;
-}
-
-.app-table td {
-  padding: 1rem 1.2rem;
-  border-top: 1px solid rgba(24, 49, 45, 0.08);
-  color: var(--text-main);
-  font-size: 0.94rem;
-  vertical-align: top;
-}
-
-.app-table tr:hover td {
-  background: rgba(255, 255, 255, 0.56);
-}
-
-.table-action {
-  color: var(--brand);
-  font-weight: 700;
-}
-
-.table-action-danger {
-  color: #8e2b2b;
-  font-weight: 700;
-}
-
-@media (max-width: 768px) {
-  .page-shell {
-    padding: 12px 12px 32px;
+  kbd {
+    font-family: var(--mono);
   }
 }
 
-/* Tiptap rich text editor */
+/* ── Piezas ─────────────────────────────────────────────────────────── */
+@layer components {
+  .page-shell {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 56px;
+  }
+
+  /* La tarjeta: superficie, filete y sombra corta. */
+  .card,
+  .glass-panel,
+  .soft-panel {
+    background-color: var(--card);
+    background-image: var(--brillo-tarjeta);
+    background-repeat: no-repeat;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    transition: background-color var(--t-med), border-color var(--t-med);
+  }
+  .card {
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  /* Título de tarjeta: la voz de los títulos, corto. */
+  .card-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 15.5px;
+    font-weight: 650;
+    letter-spacing: -0.008em;
+    color: var(--ink);
+  }
+
+  /* Rótulo de dato: la sans en versalitas (como los encabezados de tabla). */
+  .eyebrow,
+  .rotulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+    line-height: 1.15;
+  }
+
+  /* ── La barra superior: vidrio y, debajo, el espectro ── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.5);
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--espectro);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background-color: var(--accent);
+    background-image: var(--grad-marca);
+    color: var(--on-accent);
+    flex-shrink: 0;
+  }
+
+  /* ── Botones ──
+     Un solo relleno por vista: LA acción (Subir, Entrar). El resto,
+     secundarios. Miden ≥ 40 px en escritorio y ≥ 44 px en el teléfono. */
+  .app-button-primary,
+  .app-button-secondary,
+  .app-button-ghost,
+  .app-button-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 15px;
+    border-radius: var(--radius-ctl);
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    transition: background-color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast),
+      color var(--t-fast), transform 90ms ease, filter var(--t-fast);
+  }
+  /* El relleno: el degradado de marca sobre su color sólido (el sólido es
+     el que mide el contraste). */
+  .app-button-primary {
+    background-color: var(--accent);
+    background-image: var(--grad-boton);
+    color: var(--on-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 8px 20px -10px color-mix(in srgb, var(--accent) 75%, transparent);
+  }
+  .app-button-primary:hover {
+    background-image: none;
+    background-color: var(--accent-2);
+    filter: brightness(1.05);
+  }
+  .app-button-secondary {
+    background-color: var(--surface-2);
+    color: var(--ink);
+    border-color: var(--rule);
+  }
+  .app-button-secondary:hover {
+    background-color: var(--surface-3);
+    border-color: var(--field-border);
+  }
+  .app-button-ghost {
+    background-color: transparent;
+    color: var(--muted);
+  }
+  .app-button-ghost:hover {
+    background-color: var(--surface-2);
+    color: var(--ink);
+  }
+  .app-button-danger {
+    background-color: var(--danger);
+    color: var(--danger-on);
+  }
+  .app-button-danger:hover {
+    filter: brightness(0.94);
+  }
+  .app-button-primary:active:not(:disabled),
+  .app-button-secondary:active:not(:disabled),
+  .app-button-ghost:active:not(:disabled),
+  .app-button-danger:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+  .app-button-primary:disabled,
+  .app-button-secondary:disabled,
+  .app-button-ghost:disabled,
+  .app-button-danger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: saturate(0.4);
+    box-shadow: none;
+  }
+  .app-button-primary:focus-visible,
+  .app-button-secondary:focus-visible,
+  .app-button-ghost:focus-visible,
+  .app-button-danger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    box-shadow: var(--focus);
+  }
+  /* Botón chico (filas, tarjetas): mismo dibujo, blanco táctil ampliado. */
+  .btn-sm {
+    min-height: 32px;
+    padding: 5px 11px;
+    font-size: 13px;
+  }
+
+  /* Botón de solo ícono (tema, campana, menú): 40 px; 44 en el teléfono. */
+  .icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--radius-ctl);
+    border: 1px solid var(--rule);
+    background-color: var(--surface-2);
+    color: var(--muted);
+    transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+  }
+  .icon-btn:hover {
+    color: var(--ink);
+    background-color: var(--surface-3);
+    border-color: var(--field-border);
+  }
+  .icon-btn-plain {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  /* Acción discreta dentro de una tarjeta (favorito, comentarios, editar). */
+  .accion-tarjeta {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--muted);
+    transition: background-color var(--t-fast), color var(--t-fast);
+  }
+  .accion-tarjeta:hover {
+    background-color: var(--surface-2);
+    color: var(--ink);
+  }
+  /* El blanco táctil crece sin cambiar el dibujo. */
+  .accion-tarjeta::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+
+  /* Enlace que cubre la tarjeta entera: toda la tarjeta abre, y el foco
+     sigue siendo un solo control con nombre. */
+  .enlace-tarjeta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 1;
+  }
+  .enlace-tarjeta:focus-visible {
+    outline: none;
+  }
+  .enlace-tarjeta:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── Control segmentado (Grilla/Lista, Recientes/Favoritos) ── */
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: var(--radius-ctl);
+    background-color: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+  .seg > button {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: background-color var(--t-fast), color var(--t-fast);
+  }
+  .seg > button:hover {
+    color: var(--ink);
+  }
+  .seg > button[aria-pressed="true"] {
+    background-color: var(--card);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(17, 23, 39, 0.12), 0 0 0 1px var(--line);
+  }
+
+  /* ── Campos ── */
+  .app-input,
+  .app-select,
+  .app-textarea {
+    width: 100%;
+    min-height: 40px;
+    border-radius: var(--radius-ctl);
+    border: 1px solid var(--field-border);
+    background-color: var(--campo);
+    color: var(--ink);
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 14px;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  }
+  .app-input:hover,
+  .app-select:hover,
+  .app-textarea:hover {
+    border-color: var(--muted);
+  }
+  .app-input:focus,
+  .app-select:focus,
+  .app-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus);
+  }
+  .app-input::placeholder,
+  .app-textarea::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+  }
+  .app-input-with-icon {
+    padding-left: 38px;
+  }
+  .app-file-input {
+    width: 100%;
+    border-radius: var(--radius-ctl);
+    border: 1px solid var(--field-border);
+    background-color: var(--campo);
+    color: var(--muted);
+    padding: 6px;
+  }
+  .app-file-input::file-selector-button {
+    margin-right: 12px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background-color: var(--surface-2);
+    color: var(--ink);
+    padding: 6px 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* ── Avisos (.notice de Preinforme): el fondo dice qué tipo de mensaje es ── */
+  .notice,
+  .status-error,
+  .status-success,
+  .status-warning,
+  .status-info {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--warn);
+    background-color: var(--hl-warn);
+    color: var(--warn-ink);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .status-error {
+    border-color: var(--danger);
+    background-color: var(--hl-danger);
+    color: var(--danger-ink);
+  }
+  .status-success {
+    border-color: var(--ok);
+    background-color: var(--hl-ok);
+    color: var(--ok-ink);
+  }
+  .status-info {
+    border-color: var(--info);
+    background-color: var(--hl-info);
+    color: var(--info-ink);
+  }
+
+  /* ── Insignias: píldoras con un filete del propio tono ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .badge-muted {
+    background-color: var(--surface-2);
+    color: var(--muted);
+    border-color: var(--line);
+  }
+  .badge-ok {
+    background-color: var(--ok-bg);
+    color: var(--ok-ink);
+    border-color: color-mix(in srgb, var(--ok) 30%, transparent);
+  }
+  .badge-warn {
+    background-color: var(--warn-bg);
+    color: var(--warn-ink);
+    border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  }
+  .badge-danger {
+    background-color: var(--danger-bg);
+    color: var(--danger-ink);
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  }
+  .badge-info {
+    background-color: var(--info-bg);
+    color: var(--info-ink);
+    border-color: color-mix(in srgb, var(--info) 30%, transparent);
+  }
+  /* El tipo de archivo lleva SU tono (llega por --m, ver utils/tipoDeArchivo.js). */
+  .badge.tipo {
+    color: color-mix(in srgb, var(--m, var(--muted)) 72%, var(--ink));
+    background-color: color-mix(in srgb, var(--m, var(--muted)) 14%, var(--card));
+    border-color: color-mix(in srgb, var(--m, var(--muted)) 36%, transparent);
+  }
+  .glifo-tipo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--m, var(--muted)) 80%, var(--ink));
+    background-color: color-mix(in srgb, var(--m, var(--muted)) 14%, var(--card));
+  }
+  .tipo-pdf { --m: var(--mod-interv); }
+  .tipo-word { --m: var(--mod-tc); }
+  .tipo-excel { --m: var(--mod-eco); }
+  .tipo-pptx { --m: var(--mod-rx); }
+  .tipo-image { --m: var(--mod-mamo); }
+  .tipo-video,
+  .tipo-video_link { --m: var(--mod-rm); }
+  .tipo-audio { --m: var(--mod-mixta); }
+  .tipo-generic_link { --m: var(--accent); }
+  .tipo-archive,
+  .tipo-other { --m: var(--muted); }
+  .tipo-carpeta { --m: var(--accent); }
+
+  .kbd {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 5px;
+    background-color: var(--surface-2);
+  }
+
+  /* ── Estado vacío: qué pasa y qué hacer ── */
+  .empty-state {
+    text-align: center;
+    padding: 32px 18px;
+    color: var(--muted);
+    border: 1px dashed var(--rule);
+    border-radius: var(--radius);
+    background-color: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  }
+  .empty-state .es-title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--ink);
+    margin: 0 0 4px;
+  }
+  .empty-state .es-hint {
+    font-size: 13.5px;
+    margin: 0 auto;
+    max-width: 46ch;
+  }
+
+  /* Esqueleto de carga: una barra que respira, sin parpadeo brusco. */
+  .esqueleto {
+    border-radius: var(--radius);
+    background-color: var(--surface-2);
+    background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface-3) 80%, transparent), transparent);
+    background-size: 200% 100%;
+    animation: esqueleto 1.4s ease-in-out infinite;
+  }
+  @keyframes esqueleto {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: girar 0.7s linear infinite;
+  }
+  @keyframes girar {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ── Soltar archivos sobre la carpeta ── */
+  .zona-soltar {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-color: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(3px);
+    pointer-events: none;
+  }
+  .zona-soltar > div {
+    width: min(520px, 100%);
+    padding: 36px 24px;
+    text-align: center;
+    border-radius: var(--radius);
+    border: 2px dashed var(--accent);
+    background-color: var(--card);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* ── La puerta (login, SSO): tres luces del espectro sobre el grafito,
+     y la hoja encima. Igual en los dos temas, como en Preinforme. ── */
+  .login-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 100vh;
+    padding: 24px 14px;
+    background-color: var(--sidebar-bg);
+    background-image: radial-gradient(700px 420px at 50% -8%, rgba(98, 182, 255, 0.2), transparent 68%),
+      radial-gradient(520px 360px at 18% 108%, rgba(69, 214, 181, 0.14), transparent 70%),
+      radial-gradient(520px 360px at 86% 104%, rgba(183, 156, 255, 0.12), transparent 70%);
+  }
+  .login-card {
+    position: relative;
+    width: min(400px, calc(100vw - 28px));
+    padding: 32px 30px 28px;
+    border-radius: 20px;
+    background-color: var(--card);
+    border: 1px solid var(--sidebar-line);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  }
+  /* El espectro asoma sobre el borde de la hoja. */
+  .login-card::before {
+    content: "";
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--espectro);
+  }
+  .login-eyebrow {
+    margin: 0;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* Lo que va fuera de la hoja, sobre el grafito (7,2:1 o más). */
+  .login-pie {
+    max-width: 400px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--sidebar-ink);
+  }
+  .login-pie a {
+    color: var(--sidebar-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .login-pie a:focus-visible {
+    outline-color: var(--sidebar-ink);
+  }
+
+  .auth-link {
+    color: var(--accent-ink);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+  .auth-link:hover {
+    text-decoration: underline;
+  }
+
+  /* ── Tablas: encabezado en la voz de los rótulos, fila que se enciende ── */
+  .app-table-shell {
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background-color: var(--card);
+    box-shadow: var(--shadow);
+  }
+  .app-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .app-table th {
+    padding: 10px 12px;
+    background-color: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+  }
+  .app-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .app-table tbody tr:last-child > td {
+    border-bottom-color: transparent;
+  }
+  .app-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--accent) 7%, var(--surface-2));
+  }
+  .app-table tbody tr:hover > td:first-child {
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .table-action {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .table-action-danger {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .tooltip-on-top {
+    z-index: 60 !important;
+    border-radius: 10px !important;
+    padding: 0.7rem 0.85rem !important;
+    background-color: var(--ink) !important;
+    color: var(--card) !important;
+    box-shadow: var(--shadow-lg);
+    font-size: 12.5px !important;
+  }
+
+  /* El texto que solo leen los lectores de pantalla. */
+  .solo-lector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ── Teléfono: blancos de toque de 44 px y campos de 16 px (iOS no
+   amplía la página al enfocar) ── */
+@media (max-width: 767.98px) {
+  .page-shell {
+    padding: 0 14px 96px;
+  }
+  .app-button-primary,
+  .app-button-secondary,
+  .app-button-ghost,
+  .app-button-danger {
+    min-height: 44px;
+  }
+  .btn-sm {
+    min-height: 40px;
+  }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .seg > button {
+    min-height: 40px;
+  }
+  .app-input,
+  .app-select,
+  .app-textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .accion-tarjeta {
+    width: 36px;
+    height: 36px;
+  }
+  .accion-tarjeta::after {
+    inset: -4px;
+  }
+}
+
+/* ── Editor de texto (Tiptap) ── */
 .tiptap-content {
   outline: none;
 }
@@ -350,13 +1035,13 @@ textarea:focus-visible {
   font-size: 1.25rem;
   font-weight: 600;
   margin: 0.8em 0 0.4em 0;
-  color: var(--text-main);
+  color: var(--ink);
 }
 .tiptap-content h3 {
   font-size: 1.05rem;
   font-weight: 600;
   margin: 0.7em 0 0.3em 0;
-  color: var(--text-main);
+  color: var(--ink);
 }
 .tiptap-content ul,
 .tiptap-content ol {
@@ -375,12 +1060,12 @@ textarea:focus-visible {
 .tiptap-content blockquote {
   margin: 0.5em 0;
   padding-left: 0.9em;
-  border-left: 3px solid var(--line-soft);
-  color: var(--text-muted);
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
   font-style: italic;
 }
 .tiptap-content a {
-  color: var(--brand);
+  color: var(--accent-ink);
   text-decoration: underline;
 }
 .tiptap-content strong {
@@ -391,273 +1076,20 @@ textarea:focus-visible {
 }
 .tiptap-content p.is-editor-empty:first-child::before {
   content: attr(data-placeholder);
-  color: var(--text-soft);
+  color: var(--placeholder);
   pointer-events: none;
   height: 0;
   float: left;
 }
 
-/* ============================================================ */
-/* Dark mode                                                     */
-/* Palette tuned for WCAG AA on body copy (>=4.5:1)              */
-/* ============================================================ */
-:root[data-theme="dark"] {
-  --bg-main: #0d1413;
-  --bg-accent: #131e1c;
-  --bg-soft: rgba(22, 30, 28, 0.8);
-  --panel-strong: rgba(26, 36, 33, 0.92);
-  --panel-muted: rgba(22, 30, 28, 0.94);
-  --line-soft: rgba(255, 255, 255, 0.1);
-  --line-strong: rgba(255, 255, 255, 0.2);
-  --text-main: #f1f5f3;     /* ~16:1 vs panel */
-  --text-muted: #c2cfca;    /* ~9:1 vs panel  */
-  --text-soft: #94a6a0;     /* ~5:1 vs panel  */
-  /* `--brand` se usa para texto/iconos sobre fondos oscuros (claro). */
-  --brand: #5fe5cb;
-  --brand-strong: #88f0d8;
-  --brand-soft: rgba(95, 229, 203, 0.18);
-  /* `--brand-bg` para fondos sólidos con texto blanco encima (oscuro). */
-  --brand-bg: #167a68;
-  --brand-bg-strong: #1c9a83;
-  --warm: #f29869;
-  --warm-soft: rgba(242, 152, 105, 0.22);
-  --shadow-soft: 0 18px 60px rgba(0, 0, 0, 0.55);
-  --shadow-card: 0 12px 40px rgba(0, 0, 0, 0.45);
-  --surface-1: rgba(40, 52, 49, 0.9);
-}
-
-/* Default en light: el fondo de botones de marca usa --brand directo. */
-:root {
-  --brand-bg: var(--brand);
-  --brand-bg-strong: var(--brand-strong);
-}
-
-:root[data-theme="dark"] body {
-  background:
-    radial-gradient(circle at top left, rgba(28, 78, 70, 0.5), transparent 40%),
-    radial-gradient(circle at 82% 18%, rgba(78, 42, 22, 0.4), transparent 30%),
-    linear-gradient(180deg, #0a1110 0%, #0d1413 60%, #060b0a 100%);
-}
-
-:root[data-theme="dark"] ::selection {
-  background: rgba(95, 229, 203, 0.32);
-  color: #062721;
-}
-
-/* Panel surfaces */
-:root[data-theme="dark"] .glass-panel {
-  background: var(--panel-strong);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-:root[data-theme="dark"] .soft-panel {
-  background: var(--panel-muted);
-  border-color: rgba(255, 255, 255, 0.07);
-}
-
-/* Inputs */
-:root[data-theme="dark"] input:not([type="checkbox"]):not([type="radio"]),
-:root[data-theme="dark"] textarea,
-:root[data-theme="dark"] select,
-:root[data-theme="dark"] .app-input,
-:root[data-theme="dark"] .app-textarea,
-:root[data-theme="dark"] .app-select {
-  background-color: rgba(18, 26, 24, 0.92);
-  color: var(--text-main);
-  border-color: rgba(255, 255, 255, 0.12);
-}
-:root[data-theme="dark"] input::placeholder,
-:root[data-theme="dark"] textarea::placeholder,
-:root[data-theme="dark"] .app-input::placeholder,
-:root[data-theme="dark"] .app-textarea::placeholder {
-  color: var(--text-soft);
-  opacity: 1;
-}
-
-/* Focus ring */
-:root[data-theme="dark"] button:focus-visible,
-:root[data-theme="dark"] a:focus-visible,
-:root[data-theme="dark"] input:focus-visible,
-:root[data-theme="dark"] select:focus-visible,
-:root[data-theme="dark"] textarea:focus-visible {
-  box-shadow: 0 0 0 4px rgba(95, 229, 203, 0.22);
-}
-
-/* Tiptap */
-:root[data-theme="dark"] .tiptap-content {
-  color: var(--text-main);
-}
-:root[data-theme="dark"] .tiptap-content blockquote {
-  color: var(--text-muted);
-  border-left-color: rgba(255, 255, 255, 0.18);
-}
-:root[data-theme="dark"] .tiptap-content a {
-  color: var(--brand-strong);
-}
-
-/* Tailwind utility surface overrides */
-:root[data-theme="dark"] .bg-white {
-  background-color: rgba(38, 50, 47, 0.92) !important;
-  color: var(--text-main);
-}
-:root[data-theme="dark"] .bg-white\/70,
-:root[data-theme="dark"] .bg-white\/80,
-:root[data-theme="dark"] .bg-white\/85,
-:root[data-theme="dark"] .bg-white\/90,
-:root[data-theme="dark"] .bg-white\/95 {
-  background-color: rgba(30, 40, 37, 0.9) !important;
-}
-:root[data-theme="dark"] .bg-white\/55,
-:root[data-theme="dark"] .bg-white\/60 {
-  background-color: rgba(26, 36, 33, 0.7) !important;
-}
-:root[data-theme="dark"] .border-white,
-:root[data-theme="dark"] .border-white\/60,
-:root[data-theme="dark"] .border-white\/70 {
-  border-color: rgba(255, 255, 255, 0.1) !important;
-}
-
-/* Tailwind text grays */
-:root[data-theme="dark"] .text-gray-400 { color: #94a6a0 !important; }
-:root[data-theme="dark"] .text-gray-500 { color: #a3b5af !important; }
-:root[data-theme="dark"] .text-gray-600 { color: #b7c6c1 !important; }
-:root[data-theme="dark"] .text-gray-700 { color: #cfdad6 !important; }
-:root[data-theme="dark"] .text-gray-800 { color: #e2ebe7 !important; }
-
-/* Status pills: hover-readable on dark */
-:root[data-theme="dark"] .bg-yellow-50 { background-color: rgba(202, 138, 4, 0.15) !important; }
-:root[data-theme="dark"] .bg-yellow-100 { background-color: rgba(202, 138, 4, 0.22) !important; }
-:root[data-theme="dark"] .text-yellow-700,
-:root[data-theme="dark"] .text-yellow-800,
-:root[data-theme="dark"] .text-yellow-900 { color: #fbd667 !important; }
-
-:root[data-theme="dark"] .bg-red-50 { background-color: rgba(220, 38, 38, 0.16) !important; }
-:root[data-theme="dark"] .bg-red-100 { background-color: rgba(220, 38, 38, 0.25) !important; }
-:root[data-theme="dark"] .text-red-600,
-:root[data-theme="dark"] .text-red-700,
-:root[data-theme="dark"] .text-red-800,
-:root[data-theme="dark"] .text-red-900 { color: #ff8a80 !important; }
-
-:root[data-theme="dark"] .bg-green-50 { background-color: rgba(34, 197, 94, 0.16) !important; }
-:root[data-theme="dark"] .bg-green-100 { background-color: rgba(34, 197, 94, 0.22) !important; }
-:root[data-theme="dark"] .text-green-700,
-:root[data-theme="dark"] .text-green-800 { color: #6ee7b7 !important; }
-
-:root[data-theme="dark"] .bg-blue-50,
-:root[data-theme="dark"] .bg-blue-50\/60 { background-color: rgba(59, 130, 246, 0.14) !important; }
-:root[data-theme="dark"] .bg-blue-100 { background-color: rgba(59, 130, 246, 0.22) !important; }
-:root[data-theme="dark"] .text-blue-700,
-:root[data-theme="dark"] .text-blue-800,
-:root[data-theme="dark"] .text-blue-900 { color: #9ec5ff !important; }
-
-:root[data-theme="dark"] .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.15) !important; }
-:root[data-theme="dark"] .bg-emerald-100 { background-color: rgba(16, 185, 129, 0.22) !important; }
-:root[data-theme="dark"] .text-emerald-700,
-:root[data-theme="dark"] .text-emerald-800,
-:root[data-theme="dark"] .text-emerald-900 { color: #6ee7b7 !important; }
-
-:root[data-theme="dark"] .bg-amber-50 { background-color: rgba(217, 119, 6, 0.15) !important; }
-:root[data-theme="dark"] .bg-amber-100 { background-color: rgba(217, 119, 6, 0.22) !important; }
-:root[data-theme="dark"] .text-amber-700,
-:root[data-theme="dark"] .text-amber-800,
-:root[data-theme="dark"] .text-amber-900 { color: #fcd34d !important; }
-
-:root[data-theme="dark"] .bg-purple-100 { background-color: rgba(139, 92, 246, 0.22) !important; }
-:root[data-theme="dark"] .text-purple-700,
-:root[data-theme="dark"] .text-purple-800 { color: #cdb4fa !important; }
-
-:root[data-theme="dark"] .bg-gray-100,
-:root[data-theme="dark"] .bg-gray-200 { background-color: rgba(255, 255, 255, 0.08) !important; }
-:root[data-theme="dark"] .border-amber-200 { border-color: rgba(252, 211, 77, 0.28) !important; }
-
-/* Tooltips */
-:root[data-theme="dark"] .tooltip-on-top {
-  background: rgba(22, 30, 28, 0.96) !important;
-  color: var(--text-main) !important;
-  border-color: rgba(255, 255, 255, 0.08) !important;
-}
-
-/* Code-style kbd */
-:root[data-theme="dark"] kbd {
-  background-color: rgba(255, 255, 255, 0.08) !important;
-  color: var(--text-main) !important;
-  border-color: rgba(255, 255, 255, 0.16) !important;
-}
-
-/* Tables hover */
-:root[data-theme="dark"] tr:hover {
-  background-color: rgba(255, 255, 255, 0.04);
-}
-
-/* ============================================================ */
-/* Brand backgrounds en dark: usan --brand-bg (oscuro) en vez   */
-/* de --brand (claro) para que text-white se lea bien.          */
-/* ============================================================ */
-:root[data-theme="dark"] .app-button-primary {
-  background: linear-gradient(135deg, var(--brand-bg) 0%, #0d4f44 100%);
-  color: #fff;
-  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.4);
-}
-:root[data-theme="dark"] .app-button-primary:hover {
-  background: linear-gradient(135deg, var(--brand-bg-strong) 0%, var(--brand-bg) 100%);
-}
-
-/* Tailwind arbitrary value: bg-[var(--brand)]. Forzamos el bg
-   oscuro de marca, y el text-white queda legible. */
-:root[data-theme="dark"] .bg-\[var\(--brand\)\] {
-  background-color: var(--brand-bg) !important;
-}
-
-/* Hover variant si se usa en NavLink etc. */
-:root[data-theme="dark"] .hover\:bg-\[var\(--brand\)\]:hover {
-  background-color: var(--brand-bg) !important;
-}
-
-/* Texto de marca en superficies oscuras: usar el claro (--brand) */
-:root[data-theme="dark"] .text-\[var\(--brand\)\] {
-  color: var(--brand) !important;
-}
-:root[data-theme="dark"] .text-\[var\(--brand-strong\)\] {
-  color: var(--brand-strong) !important;
-}
-
-/* App-button-secondary: en dark mode, el texto del botón es el
-   brand claro (--brand), no el oscuro, para verse sobre el panel. */
-:root[data-theme="dark"] .app-button-secondary {
-  background: rgba(38, 50, 47, 0.85);
-  color: var(--brand);
-  border-color: rgba(255, 255, 255, 0.1);
-}
-:root[data-theme="dark"] .app-button-secondary:hover {
-  background: rgba(50, 64, 60, 0.92);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-/* App-button-ghost en dark */
-:root[data-theme="dark"] .app-button-ghost {
-  color: var(--text-muted);
-  border-color: rgba(255, 255, 255, 0.08);
-}
-:root[data-theme="dark"] .app-button-ghost:hover {
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-main);
-}
-
-/* brand-soft pill backgrounds en dark */
-:root[data-theme="dark"] .bg-\[var\(--brand-soft\)\] {
-  background-color: rgba(95, 229, 203, 0.16) !important;
-}
-
-/* Borders y rings con var(--brand) en dark mode usan el bg oscuro
-   para consistencia con los rellenos. */
-:root[data-theme="dark"] .border-\[var\(--brand\)\] {
-  border-color: var(--brand-bg) !important;
-}
-:root[data-theme="dark"] .ring-\[var\(--brand\)\] {
-  --tw-ring-color: var(--brand-bg) !important;
-}
-
-/* Caso especial: rings selección (selected ring) en cards de
-   selección de carpeta a mover, etc. Asegura visibilidad. */
-:root[data-theme="dark"] .ring-2.ring-\[var\(--brand\)\] {
-  box-shadow: 0 0 0 2px var(--brand) !important;
+/* Menos movimiento: nada se anima. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

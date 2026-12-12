@@ -76,7 +76,7 @@ function PendingApprovalsManagement() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h3 className="text-lg font-semibold text-[var(--text-main)]">
+        <h3 className="text-lg font-semibold text-ink">
           Archivos pendientes de aprobación
         </h3>
         <button
@@ -92,7 +92,7 @@ function PendingApprovalsManagement() {
       {error && <p className="status-error">{error}</p>}
 
       {!isLoading && items.length === 0 && (
-        <p className="rounded-[20px] bg-white/70 px-5 py-6 text-center text-sm text-[var(--text-muted)]">
+        <p className="rounded-card bg-card px-5 py-6 text-center text-sm text-muted">
           No hay archivos pendientes.
         </p>
       )}
@@ -101,14 +101,14 @@ function PendingApprovalsManagement() {
         {items.map((item) => (
           <div
             key={item._id}
-            className="rounded-[20px] bg-white/85 px-4 py-4 shadow-sm"
+            className="rounded-card bg-card px-4 py-4 shadow-sm"
           >
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
-                <p className="truncate text-sm font-semibold text-[var(--text-main)]">
+                <p className="truncate text-sm font-semibold text-ink">
                   {item.filename}
                 </p>
-                <p className="mt-1 text-xs text-[var(--text-muted)]">
+                <p className="mt-1 text-xs text-muted">
                   Subido por{" "}
                   <strong>
                     {item.uploadedBy?.username || "Desconocido"}
@@ -120,7 +120,7 @@ function PendingApprovalsManagement() {
                     : ""}
                 </p>
                 {item.description && (
-                  <p className="mt-1 text-xs text-[var(--text-soft)]">
+                  <p className="mt-1 text-xs text-muted">
                     {item.description}
                   </p>
                 )}
@@ -140,7 +140,7 @@ function PendingApprovalsManagement() {
                   type="button"
                   onClick={() => openRejection(item)}
                   disabled={Boolean(actionState[item._id])}
-                  className="app-button-ghost text-red-600"
+                  className="app-button-ghost text-danger"
                 >
                   Rechazar
                 </button>
@@ -162,17 +162,17 @@ function PendingApprovalsManagement() {
 
       {rejectionDialog && (
         <div
-          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 px-4"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-velo px-4"
           onClick={() => !actionState[rejectionDialog._id] && setRejectionDialog(null)}
         >
           <div
-            className="glass-panel w-full max-w-md rounded-[24px] p-6"
+            className="glass-panel w-full max-w-md rounded-card p-6"
             onClick={(e) => e.stopPropagation()}
           >
-            <h4 className="text-lg font-semibold text-[var(--text-main)]">
+            <h4 className="text-lg font-semibold text-ink">
               Rechazar archivo
             </h4>
-            <p className="mt-1 text-sm text-[var(--text-muted)]">
+            <p className="mt-1 text-sm text-muted">
               Indica el motivo del rechazo. El archivo se eliminará de Google
               Drive.
             </p>
@@ -196,7 +196,7 @@ function PendingApprovalsManagement() {
                 type="button"
                 onClick={confirmReject}
                 disabled={Boolean(actionState[rejectionDialog._id])}
-                className="app-button-primary bg-red-600 hover:bg-red-700"
+                className="app-button-primary bg-danger hover:bg-danger"
               >
                 {actionState[rejectionDialog._id] === "rejecting"
                   ? "Rechazando..."

@@ -123,14 +123,14 @@ function SubscribeFolderModal({
     >
       <div className="space-y-5">
         <div className="flex items-start gap-3">
-          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-soft)] text-[var(--brand)]">
+          <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
             <BellIcon />
           </div>
           <div className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--text-main)]">
+            <p className="text-sm font-semibold text-ink">
               {folder.name}
             </p>
-            <p className="mt-1 text-xs leading-5 text-[var(--text-muted)]">
+            <p className="mt-1 text-xs leading-5 text-muted">
               {isCurrentlySubscribed
                 ? "Ya estás siguiendo esta carpeta. Puedes cambiar el alcance o dejar de seguirla."
                 : "Recibirás una notificación dentro de la app cuando se publique contenido nuevo. No se envía correo a menos que el resumen semanal esté activado en tu perfil."}
@@ -149,17 +149,17 @@ function SubscribeFolderModal({
             return (
               <label
                 key={String(opt.value)}
-                className={`flex cursor-pointer items-start gap-3 rounded-[16px] border px-3.5 py-3 transition-colors ${
+                className={`flex cursor-pointer items-start gap-3 rounded-card border px-3.5 py-3 transition-colors ${
                   selected
-                    ? "border-[var(--brand)] bg-[var(--brand-soft)]"
-                    : "border-[var(--line-soft)] bg-white hover:bg-white/80"
+                    ? "border-accent bg-accent-soft"
+                    : "border-line bg-card hover:bg-card"
                 }`}
               >
                 <span
-                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-[10px] ${
+                  className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-ctl ${
                     selected
-                      ? "bg-[var(--brand)] text-white"
-                      : "bg-[var(--surface-1)] text-[var(--text-muted)]"
+                      ? "bg-accent text-on-accent"
+                      : "bg-surface-2 text-muted"
                   }`}
                 >
                   {opt.icon}
@@ -168,7 +168,7 @@ function SubscribeFolderModal({
                   <span className="flex items-center gap-2">
                     <span
                       className={`text-sm font-semibold ${
-                        selected ? "text-[var(--brand-strong)]" : "text-[var(--text-main)]"
+                        selected ? "text-accent-ink" : "text-ink"
                       }`}
                     >
                       {opt.label}
@@ -176,12 +176,12 @@ function SubscribeFolderModal({
                     {isCurrentlySubscribed &&
                       Boolean(currentSubscription?.includeSubfolders) ===
                         opt.value && (
-                        <span className="rounded-full bg-white px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--text-soft)]">
+                        <span className="rounded-full bg-card px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted">
                           actual
                         </span>
                       )}
                   </span>
-                  <span className="mt-0.5 text-xs leading-5 text-[var(--text-muted)]">
+                  <span className="mt-0.5 text-xs leading-5 text-muted">
                     {opt.description}
                   </span>
                 </span>
@@ -196,12 +196,12 @@ function SubscribeFolderModal({
                   aria-hidden
                   className={`mt-1 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 ${
                     selected
-                      ? "border-[var(--brand)] bg-[var(--brand)]"
-                      : "border-[var(--line-soft)] bg-white"
+                      ? "border-accent bg-accent"
+                      : "border-line bg-card"
                   }`}
                 >
                   {selected && (
-                    <span className="h-2 w-2 rounded-full bg-white" />
+                    <span className="h-2 w-2 rounded-full bg-card" />
                   )}
                 </span>
               </label>
@@ -217,7 +217,7 @@ function SubscribeFolderModal({
               type="button"
               onClick={handleUnsubscribe}
               disabled={isSaving}
-              className="text-sm font-semibold text-red-600 hover:underline disabled:opacity-50"
+              className="text-sm font-semibold text-danger hover:underline disabled:opacity-50"
             >
               Dejar de seguir
             </button>

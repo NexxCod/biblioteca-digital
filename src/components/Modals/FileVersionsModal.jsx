@@ -77,9 +77,9 @@ function FileVersionsModal({ file, onClose, onReplaced }) {
       <div className="space-y-4">
         <form
           onSubmit={handleReplace}
-          className="space-y-2 rounded-[14px] bg-white/80 p-3 shadow-sm"
+          className="space-y-2 rounded-card bg-card p-3 shadow-sm"
         >
-          <p className="text-sm font-semibold text-[var(--text-main)]">
+          <p className="text-sm font-semibold text-ink">
             Subir nueva versión (reemplaza la actual)
           </p>
           <input
@@ -98,9 +98,9 @@ function FileVersionsModal({ file, onClose, onReplaced }) {
             maxLength={500}
           />
           {isUploading && progress > 0 && (
-            <div className="h-1.5 w-full overflow-hidden rounded-full bg-[rgba(24,49,45,0.1)]">
+            <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-3">
               <div
-                className="h-1.5 rounded-full bg-[var(--brand)] transition-all"
+                className="h-1.5 rounded-full bg-accent transition-all"
                 style={{ width: `${progress}%` }}
               />
             </div>
@@ -118,38 +118,38 @@ function FileVersionsModal({ file, onClose, onReplaced }) {
         </form>
 
         <div className="space-y-2">
-          <p className="text-sm font-semibold text-[var(--text-main)]">
+          <p className="text-sm font-semibold text-ink">
             Historial
           </p>
           {isLoading && (
-            <p className="text-sm text-[var(--text-muted)]">Cargando...</p>
+            <p className="text-sm text-muted">Cargando...</p>
           )}
           {data && (
-            <p className="text-xs text-[var(--text-soft)]">
+            <p className="text-xs text-muted">
               Versión actual: <strong>v{data.currentVersion}</strong>
             </p>
           )}
           {data?.items?.length === 0 && (
-            <p className="text-sm text-[var(--text-muted)]">
+            <p className="text-sm text-muted">
               Aún no hay versiones anteriores.
             </p>
           )}
           {data?.items?.map((v) => (
             <div
               key={v._id}
-              className="flex flex-wrap items-center justify-between gap-2 rounded-[14px] bg-white/80 px-3 py-2 shadow-sm"
+              className="flex flex-wrap items-center justify-between gap-2 rounded-card bg-card px-3 py-2 shadow-sm"
             >
               <div>
-                <p className="text-sm font-medium text-[var(--text-main)]">
+                <p className="text-sm font-medium text-ink">
                   v{v.version} · {v.filename}
                 </p>
-                <p className="text-xs text-[var(--text-soft)]">
+                <p className="text-xs text-muted">
                   {v.uploadedBy?.username || "—"} ·{" "}
                   {format(new Date(v.createdAt), "dd/MM/yyyy HH:mm")} ·{" "}
                   {formatBytes(v.size)}
                 </p>
                 {v.note && (
-                  <p className="mt-0.5 text-xs italic text-[var(--text-muted)]">
+                  <p className="mt-0.5 text-xs italic text-muted">
                     {v.note}
                   </p>
                 )}
@@ -159,7 +159,7 @@ function FileVersionsModal({ file, onClose, onReplaced }) {
                   href={v.secureUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs font-semibold text-[var(--brand)] hover:underline"
+                  className="text-xs font-semibold text-accent-ink hover:underline"
                 >
                   Descargar v{v.version}
                 </a>

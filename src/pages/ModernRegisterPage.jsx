@@ -59,7 +59,7 @@ function ModernRegisterPage() {
   if (isLoading && !isLoggedIn) {
     return (
       <div className="page-shell flex min-h-screen items-center justify-center">
-        <div className="glass-panel rounded-[28px] px-8 py-6">Preparando registro...</div>
+        <div className="glass-panel rounded-card px-8 py-6">Preparando registro...</div>
       </div>
     );
   }
@@ -134,7 +134,7 @@ function ModernRegisterPage() {
           {isSubmitting ? "Registrando..." : "Crear cuenta"}
         </button>
 
-        <p className="pt-2 text-sm text-[var(--text-muted)]">
+        <p className="pt-2 text-sm text-muted">
           ¿Ya tienes cuenta?
           <Link to="/login" className="auth-link ml-1">
             Inicia sesión

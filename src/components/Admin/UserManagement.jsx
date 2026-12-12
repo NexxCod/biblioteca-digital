@@ -151,7 +151,7 @@ function UserManagement() {
 
 
     if (isLoading) {
-        return <div className="text-center text-[var(--text-muted)]">Cargando usuarios...</div>;
+        return <div className="text-center text-muted">Cargando usuarios...</div>;
     }
 
     if (error) {
@@ -212,14 +212,14 @@ function UserManagement() {
 
     return (
         <div>
-            <h2 className="text-2xl text-[var(--text-main)]">Gestión de Usuarios</h2>
-            <p className="mt-2 mb-6 text-sm text-[var(--text-muted)]">
+            <h2 className="text-2xl text-ink">Gestión de Usuarios</h2>
+            <p className="mt-2 mb-6 text-sm text-muted">
                 Administra accesos, roles y pertenencia a grupos desde una vista más limpia y fácil de revisar.
             </p>
 
             {/* Barra bulk */}
-            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-[16px] bg-white/80 p-3 shadow-sm">
-                <span className="text-sm font-semibold text-[var(--text-main)]">
+            <div className="mb-4 flex flex-wrap items-center gap-2 rounded-card bg-card p-3 shadow-sm">
+                <span className="text-sm font-semibold text-ink">
                     {selectedUserIds.size} seleccionados
                 </span>
                 <select
@@ -270,14 +270,14 @@ function UserManagement() {
                 >
                     {isBulking ? "Aplicando..." : "Aplicar"}
                 </button>
-                {bulkError && <span className="text-sm text-red-600">{bulkError}</span>}
-                {bulkSuccess && <span className="text-sm text-green-700">{bulkSuccess}</span>}
+                {bulkError && <span className="text-sm text-danger">{bulkError}</span>}
+                {bulkSuccess && <span className="text-sm text-ok-ink">{bulkSuccess}</span>}
             </div>
 
              {/* Opcional: Botón para crear nuevo usuario si implementas esa función para admins */}
              {/* <button
                  onClick={openCreateModal}
-                 className="px-4 py-2 bg-green-600 text-white rounded hover:bg-green-700 focus:outline-none mb-6"
+                 className="px-4 py-2 bg-accent text-on-accent rounded hover:bg-accent-2 focus:outline-none mb-6"
              >
                  Crear Nuevo Usuario
              </button> */}
@@ -295,11 +295,11 @@ function UserManagement() {
                                     onChange={toggleSelectAll}
                                 />
                             </th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Usuario</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rol</th>
-                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Grupos</th>
-                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Acciones</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Usuario</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Email</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Rol</th>
+                             <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Grupos</th>
+                            <th scope="col" className="px-6 py-3 text-left text-xs font-medium text-muted uppercase tracking-wider">Acciones</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -312,10 +312,10 @@ function UserManagement() {
                                         onChange={() => toggleUserSelected(user._id)}
                                     />
                                 </td>
-                                <td className="whitespace-nowrap text-sm font-medium text-[var(--text-main)]">{user.username}</td>
-                                <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">{user.email}</td>
-                                <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">{user.role}</td>
-                                <td className="whitespace-nowrap text-sm text-[var(--text-muted)]">
+                                <td className="whitespace-nowrap text-sm font-medium text-ink">{user.username}</td>
+                                <td className="whitespace-nowrap text-sm text-muted">{user.email}</td>
+                                <td className="whitespace-nowrap text-sm text-muted">{user.role}</td>
+                                <td className="whitespace-nowrap text-sm text-muted">
                                     {(user.groups || []).map(group => group.name).join(', ') || 'Ninguno'}
                                 </td>
                                 <td className="whitespace-nowrap text-right text-sm font-medium">
@@ -354,14 +354,14 @@ function UserManagement() {
                           <strong>"{selectedUser?.username}"</strong>?
                       </p>
                        {formError && ( // Mostrar error si hay un problema al eliminar
-                          <p className="text-red-500 text-sm mb-3 bg-red-50 p-2 rounded">{formError}</p>
+                          <p className="text-danger text-sm mb-3 bg-danger-bg p-2 rounded">{formError}</p>
                        )}
                       <div className="flex justify-center gap-4">
                           <button
                               type="button"
                               onClick={closeDeleteConfirmModal}
                               disabled={isSubmitting}
-                              className="px-4 py-2 bg-gray-200 text-gray-800 rounded hover:bg-gray-300 focus:outline-none"
+                              className="px-4 py-2 bg-surface-3 text-ink rounded hover:bg-surface-3 focus:outline-none"
                           >
                               Cancelar
                           </button>
@@ -369,7 +369,7 @@ function UserManagement() {
                               type="button"
                               onClick={handleDeleteUser}
                               disabled={isSubmitting}
-                              className={`px-4 py-2 text-white bg-red-600 rounded hover:bg-red-800 focus:outline-none ${
+                              className={`px-4 py-2 text-danger-on bg-danger rounded hover:brightness-95 focus:outline-none ${
                                   isSubmitting ? "opacity-50 cursor-not-allowed" : ""
                               }`}
                           >
