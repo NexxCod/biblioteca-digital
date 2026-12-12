@@ -658,6 +658,7 @@ function PestanaCarpetas() {
           alConfirmar={confirmar}
           alCerrar={() => setDialogo(null)}
           ocupado={aplicando}
+          deshabilitado={dialogo.tipo === "subir_contenido" && v?.puedeConfirmar === false}
         >
           {dialogo.tipo === "archivar" && (
             <>
@@ -676,6 +677,11 @@ function PestanaCarpetas() {
               <p>
                 Lo que hay en «{v.carpeta?.ruta}» pasa a «{v.destino?.ruta}».
               </p>
+              {v.bloqueo && (
+                <p className="status-warning" role="alert">
+                  {v.bloqueo}
+                </p>
+              )}
               <p className="font-semibold">
                 Cambian {contar(v.cambian?.archivos || 0, "archivo", "archivos")} y{" "}
                 {contar(v.cambian?.subcarpetas || 0, "subcarpeta", "subcarpetas")}.
