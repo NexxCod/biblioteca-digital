@@ -12,6 +12,8 @@ const ICONS = {
   comment_new: "comentario",
   subscribed_folder_new_file: "carpeta",
   announcement: "info",
+  // «Tus archivos se abrieron N veces el mes pasado» (lleva a Mis aportes).
+  monthly_recognition: "ojo",
 };
 
 const COLORS = {
@@ -20,6 +22,7 @@ const COLORS = {
   comment_new: "text-info-ink",
   subscribed_folder_new_file: "text-warn-ink",
   announcement: "text-violet-ink",
+  monthly_recognition: "text-ok-ink",
 };
 
 function NotificationsBell({ plano = false }) {

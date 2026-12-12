@@ -16,6 +16,11 @@ const ResetPasswordPage = lazy(() => import("./pages/ModernResetPasswordPage"));
 const ProfilePage = lazy(() => import("./pages/ProfilePage"));
 const RecentFilesPage = lazy(() => import("./pages/RecentFilesPage"));
 const SsoPage = lazy(() => import("./pages/SsoPage"));
+const EstantesPage = lazy(() => import("./pages/EstantesPage"));
+const EstantePage = lazy(() => import("./pages/EstantePage"));
+const FilePage = lazy(() => import("./pages/FilePage"));
+const SubirPage = lazy(() => import("./pages/SubirPage"));
+const OrdenPage = lazy(() => import("./pages/OrdenPage"));
 
 // Los avisos usan los tokens (siguen al tema sin elegir colores aquí): la
 // tarjeta, su filete y la sombra larga; el ícono, el tono semántico.
@@ -94,11 +99,55 @@ function AppShell() {
           <Route path="/reset-password/:token" element={<ResetPasswordPage />} />
           <Route path="/sso" element={<SsoPage />} />
 
+          {/* El inicio son los estantes; las carpetas de siempre quedan en
+              «Colecciones» (/colecciones y /folder/:id, sin cambios). */}
           <Route
             path="/"
             element={
               <ProtectedRoute>
+                <EstantesPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/colecciones"
+            element={
+              <ProtectedRoute>
                 <HomePage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/estante/:clave"
+            element={
+              <ProtectedRoute>
+                <EstantePage />
+              </ProtectedRoute>
+            }
+          />
+          {/* Enlace directo (se comparte): sin sesión, login o /sso y vuelta aquí. */}
+          <Route
+            path="/file/:fileId"
+            element={
+              <ProtectedRoute>
+                <FilePage />
+              </ProtectedRoute>
+            }
+          />
+          {/* /subir?estante=<clave>&tema=<texto>: lo usa Preinforme. */}
+          <Route
+            path="/subir"
+            element={
+              <ProtectedRoute>
+                <SubirPage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/orden"
+            element={
+              <ProtectedRoute>
+                <OrdenPage />
               </ProtectedRoute>
             }
           />
