@@ -3,6 +3,13 @@ import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
 import authService from "../services/authService";
 import AuthSplitLayout from "../components/AuthSplitLayout";
+import Icono from "../components/Icono";
+import { PREINFORME_URL, HAY_PREINFORME } from "../utils/preinforme";
+
+// Destinos que Preinforme sabe devolver tras su acceso único (R30.1):
+// un archivo o la subida. Para esos se ofrece «Entrar con Preinforme».
+const esDestinoCompartible = (ruta) =>
+  /^\/file\/[A-Za-z0-9_-]{1,64}$/.test(ruta) || /^\/subir(\?[^#\s]{0,300})?$/.test(ruta);
 
 function ModernLoginPage() {
   const navigate = useNavigate();
@@ -143,6 +150,21 @@ function ModernLoginPage() {
       title="Entrar a la biblioteca"
       description="Con la misma cuenta de siempre."
     >
+      {redirectTarget.startsWith("/file/") && (
+        <p className="status-info mb-4 text-sm" role="status">
+          Te compartieron un archivo. Entra y te llevamos directo a él.
+        </p>
+      )}
+      {HAY_PREINFORME && esDestinoCompartible(redirectTarget) && (
+        <a
+          href={`${PREINFORME_URL}/biblioteca?ir=${encodeURIComponent(redirectTarget)}`}
+          className="app-button-secondary mb-4 w-full"
+        >
+          <Icono nombre="preinforme" />
+          Entrar con mi cuenta de Preinforme
+        </a>
+      )}
+
       <div className="seg mb-5 flex w-full" role="group" aria-label="Cómo quieres entrar">
         <button
           type="button"

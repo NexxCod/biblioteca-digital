@@ -3,6 +3,8 @@ import { format } from "date-fns";
 import fileService from "../services/fileService";
 import GlifoTipo from "./GlifoTipo";
 import Icono from "./Icono";
+import CompartirArchivo from "./CompartirArchivo";
+import { rotuloEstante, rotuloTipoMaterial } from "../utils/clasificacion";
 import { isPreviewable } from "../utils/filePreview";
 import { esEnlace, formatearTamano, nombreDeTipo } from "../utils/tipoDeArchivo";
 
@@ -200,8 +202,16 @@ function LibraryFileList({
                       ) : (
                         nombre
                       )}
-                      {file.folder?.name && (
-                        <p className="truncate text-xs text-muted">{file.folder.name}</p>
+                      {(file.folder?.name || file.estante || file.tipoMaterial) && (
+                        <p className="truncate text-xs text-muted">
+                          {[
+                            rotuloEstante(file.estante),
+                            rotuloTipoMaterial(file.tipoMaterial),
+                            file.folder?.name,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
                       )}
                     </div>
                   </div>
@@ -232,6 +242,7 @@ function LibraryFileList({
                         Ver
                       </button>
                     )}
+                    <CompartirArchivo file={file} variante="icono" />
                     {onCommentsClick && (
                       <button
                         type="button"

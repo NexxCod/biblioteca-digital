@@ -1,24 +1,7 @@
 import React, { useEffect } from "react";
 import fileService from "../../services/fileService";
-
-const youtubeEmbedUrl = (url) => {
-  try {
-    const u = new URL(url);
-    if (u.hostname.includes("youtu.be")) {
-      return `https://www.youtube.com/embed/${u.pathname.replace("/", "")}`;
-    }
-    if (u.hostname.includes("youtube.com")) {
-      const v = u.searchParams.get("v");
-      if (v) return `https://www.youtube.com/embed/${v}`;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-};
-
-const drivePreviewUrl = (driveFileId) =>
-  driveFileId ? `https://drive.google.com/file/d/${driveFileId}/preview` : null;
+import VistaPreviaArchivo from "../VistaPreviaArchivo";
+import CompartirArchivo from "../CompartirArchivo";
 
 function FilePreviewModal({ file, onClose }) {
   useEffect(() => {
@@ -32,66 +15,6 @@ function FilePreviewModal({ file, onClose }) {
   }, [file, onClose]);
 
   if (!file) return null;
-
-  const driveUrl = drivePreviewUrl(file.driveFileId);
-
-  const renderBody = () => {
-    if (file.fileType === "image") {
-      const src = file.secureUrl;
-      return (
-        <img
-          src={src}
-          alt={file.filename}
-          className="mx-auto max-h-[78vh] max-w-full rounded-ctl object-contain"
-        />
-      );
-    }
-
-    if (file.fileType === "pdf" && driveUrl) {
-      return (
-        <iframe
-          title={file.filename}
-          src={driveUrl}
-          className="h-[78vh] w-full rounded-ctl border-0"
-          allow="autoplay"
-          allowFullScreen
-        />
-      );
-    }
-
-    if (file.fileType === "video" && driveUrl) {
-      return (
-        <iframe
-          title={file.filename}
-          src={driveUrl}
-          className="h-[78vh] w-full rounded-ctl border-0"
-          allow="autoplay; encrypted-media"
-          allowFullScreen
-        />
-      );
-    }
-
-    if (file.fileType === "video_link") {
-      const embed = youtubeEmbedUrl(file.secureUrl);
-      if (embed) {
-        return (
-          <iframe
-            title={file.filename}
-            src={embed}
-            className="aspect-video w-full rounded-ctl border-0"
-            allow="autoplay; encrypted-media"
-            allowFullScreen
-          />
-        );
-      }
-    }
-
-    return (
-      <div className="rounded-ctl bg-card px-5 py-10 text-center text-sm text-muted">
-        Este tipo de archivo no admite vista previa. Usa "Abrir" para verlo.
-      </div>
-    );
-  };
 
   return (
     <div
@@ -114,6 +37,7 @@ function FilePreviewModal({ file, onClose }) {
             )}
           </div>
           <div className="flex shrink-0 gap-2">
+            <CompartirArchivo file={file} variante="principal" />
             {file.secureUrl && (
               <a
                 href={file.secureUrl}
@@ -135,7 +59,7 @@ function FilePreviewModal({ file, onClose }) {
             </button>
           </div>
         </div>
-        {renderBody()}
+        <VistaPreviaArchivo file={file} />
       </div>
     </div>
   );

@@ -5,6 +5,8 @@ import fileService from "../services/fileService";
 import FilePreviewModal from "./Modals/FilePreviewModal";
 import GlifoTipo from "./GlifoTipo";
 import Icono from "./Icono";
+import CompartirArchivo from "./CompartirArchivo";
+import { rotuloEstante, rotuloTipoMaterial } from "../utils/clasificacion";
 import { isPreviewable } from "../utils/filePreview";
 import { esEnlace, formatearTamano, nombreDeTipo } from "../utils/tipoDeArchivo";
 
@@ -191,8 +193,17 @@ function LibraryFileCard({
         <p className="mt-2.5 line-clamp-2 text-[13.5px] leading-relaxed text-muted">{file.description}</p>
       )}
 
-      {(file.folder?.name || file.tags?.length > 0) && (
+      {(file.folder?.name || file.tags?.length > 0 || file.estante || file.tipoMaterial) && (
         <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+          {file.estante && (
+            <span className={`badge tipo estante-${file.estante}`}>
+              {rotuloEstante(file.estante)}
+            </span>
+          )}
+          {file.tipoMaterial && (
+            <span className="badge badge-muted">{rotuloTipoMaterial(file.tipoMaterial)}</span>
+          )}
+          {file.tema && <span className="badge badge-info">{file.tema}</span>}
           {file.folder?.name && (
             <span className="badge badge-muted">
               <Icono nombre="carpeta" tamano={12} />
@@ -272,6 +283,7 @@ function LibraryFileCard({
           )}
 
           <div className="ml-auto flex items-center gap-0.5">
+            <CompartirArchivo file={file} variante="icono" />
             <button
               type="button"
               className="accion-tarjeta"
