@@ -5,6 +5,7 @@ import authService from "../services/authService";
 import AuthSplitLayout from "../components/AuthSplitLayout";
 import Icono from "../components/Icono";
 import { PREINFORME_URL, HAY_PREINFORME } from "../utils/preinforme";
+import { rutaInternaSegura } from "../utils/rutaInterna";
 
 // Destinos que Preinforme sabe devolver tras su acceso único (R30.1):
 // un archivo o la subida. Para esos se ofrece «Entrar con Preinforme».
@@ -28,9 +29,8 @@ function ModernLoginPage() {
 
   const sessionExpired = searchParams.get("expired") === "1";
   const redirectTarget = useMemo(() => {
-    const raw = searchParams.get("redirect");
-    if (!raw) return "/";
-    return raw.startsWith("/") && !raw.startsWith("//") ? raw : "/";
+    // Solo una ruta interna (nunca otro sitio): la misma regla del backend.
+    return rutaInternaSegura(searchParams.get("redirect")) || "/";
   }, [searchParams]);
 
   useEffect(() => {
@@ -118,7 +118,11 @@ function ModernLoginPage() {
 
     setIsSendingMagicLink(true);
     try {
-      const response = await authService.requestLoginLink(email);
+      // El enlace del correo vuelve a la página que se quiso abrir.
+      const response = await authService.requestLoginLink(
+        email,
+        redirectTarget !== "/" ? redirectTarget : undefined
+      );
       setMagicMessage(
         response.message ||
           "Si tu correo está registrado, recibirás un enlace de acceso en unos segundos."

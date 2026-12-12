@@ -1,10 +1,15 @@
 import React, { useEffect, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useAuth } from "../contexts/AuthContext";
+import { rutaInternaSegura } from "../utils/rutaInterna";
 
 function MagicLinkPage() {
   const { token } = useParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
+  // Vuelta a la página que se quiso abrir sin sesión (p. ej. /file/<id>).
+  // Solo una ruta interna: lo demás va al inicio.
+  const destino = rutaInternaSegura(searchParams.get("redirect")) || "/";
   const { loginWithMagicLink } = useAuth();
   const [status, setStatus] = useState("verifying"); // "verifying" | "error"
   const [errorMessage, setErrorMessage] = useState("");
@@ -25,7 +30,7 @@ function MagicLinkPage() {
     const doLogin = async () => {
       try {
         await loginWithMagicLink(token);
-        navigate("/", { replace: true });
+        navigate(destino, { replace: true });
       } catch (err) {
         setStatus("error");
         setErrorMessage(
@@ -59,7 +64,10 @@ function MagicLinkPage() {
             <p className="mt-2 text-xs text-muted">
               Los enlaces duran 15 minutos y solo pueden usarse una vez.
             </p>
-            <Link to="/login" className="app-button-primary mt-6 inline-block">
+            <Link
+              to={destino !== "/" ? `/login?redirect=${encodeURIComponent(destino)}` : "/login"}
+              className="app-button-primary mt-6 inline-block"
+            >
               Solicitar un nuevo enlace
             </Link>
           </>

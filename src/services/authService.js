@@ -76,9 +76,10 @@ const changePassword = async (currentPassword, newPassword, confirmNewPassword) 
 };
 
 // Solicitar enlace de acceso sin contraseña (magic link)
-const requestLoginLink = async (email) => {
+// `redirect` (opcional): ruta interna a la que vuelve el enlace del correo.
+const requestLoginLink = async (email, redirect) => {
     try {
-        const response = await api.post(`/users/magic-link`, { email });
+        const response = await api.post(`/users/magic-link`, redirect ? { email, redirect } : { email });
         return response.data; // Espera { message: '...' }
     } catch (error) {
         console.error("Error en servicio de enlace de acceso:", error.response?.data || error.message);
