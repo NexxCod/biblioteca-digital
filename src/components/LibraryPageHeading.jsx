@@ -24,7 +24,7 @@ function LibraryPageHeading({
   return (
     <div className="mb-5 flex flex-col gap-3 md:mb-6 md:flex-row md:items-end md:justify-between md:gap-6">
       <div className="min-w-0">
-        {folderId ? <Breadcrumbs folderId={folderId} /> : <p className="rotulo">Biblioteca digital</p>}
+        {folderId ? <Breadcrumbs folderId={folderId} /> : <p className="rotulo">Inicio · todas las carpetas</p>}
         <h1 className="mt-1 hidden truncate text-[27px] font-bold leading-tight text-ink md:block">
           {title}
         </h1>

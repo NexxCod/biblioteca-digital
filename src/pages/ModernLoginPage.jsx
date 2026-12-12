@@ -149,10 +149,10 @@ function ModernLoginPage() {
           onClick={() => switchMode("password")}
           aria-pressed={mode === "password"}
         >
-          Con contraseña
+          Contraseña
         </button>
         <button type="button" onClick={() => switchMode("magic")} aria-pressed={mode === "magic"}>
-          Con un enlace al correo
+          Enlace al correo
         </button>
       </div>
 
