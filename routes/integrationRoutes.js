@@ -11,6 +11,13 @@ import {
   deleteIntegrationFile,
   integrationConfig,
 } from "../controllers/integrationController.js";
+import {
+  integracionNovedades,
+  integracionBuscar,
+  integracionMaterial,
+  integracionCobertura,
+  integracionUso,
+} from "../controllers/integracionBibliotecaController.js";
 
 const router = express.Router();
 
@@ -32,5 +39,14 @@ router.post("/files", uploadSingleFile, uploadIntegrationFile);
 
 // Borrado por el uploader (body {email}).
 router.delete("/files/:id", deleteIntegrationFile);
+
+// Lectura para Preinforme (contrato de adopción, sección 2). Visibilidad de
+// la cuenta `usuario` con la misma regla que la descarga individual; ver
+// controllers/integracionBibliotecaController.js.
+router.get("/novedades", integracionNovedades);
+router.get("/buscar", integracionBuscar);
+router.get("/material", integracionMaterial);
+router.post("/cobertura", integracionCobertura);
+router.get("/uso", integracionUso);
 
 export default router;

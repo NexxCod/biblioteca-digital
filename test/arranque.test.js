@@ -45,9 +45,17 @@ test('la API de integración expone exactamente las rutas que consume preinforme
 
   // El contrato con PA (src/lib/biblioteca.js). Cambiar esta lista obliga a
   // cambiar el otro lado en el mismo commit.
+  // Las cinco primeras (config, users/ensure, sso, files, DELETE files/:id) son
+  // las de R30; novedades, buscar, material, cobertura y uso son la API de
+  // lectura del plan de adopción (contrato-adopcion.md, sección 2).
   assert.deepEqual(rutas.sort(), [
     'DELETE /files/:id',
+    'GET /buscar',
     'GET /config',
+    'GET /material',
+    'GET /novedades',
+    'GET /uso',
+    'POST /cobertura',
     'POST /files',
     'POST /sso',
     'POST /users/ensure',
