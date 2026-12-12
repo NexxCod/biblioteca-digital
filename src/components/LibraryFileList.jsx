@@ -52,6 +52,9 @@ function LibraryFileList({
   onCommentsClick,
   onFavoriteToggle,
   favoriteIds,
+  selectable = false,
+  selectedIds,
+  onToggleSelected,
 }) {
   const [sortBy, setSortBy] = useState(null);
   const [sortOrder, setSortOrder] = useState("asc");
@@ -111,7 +114,14 @@ function LibraryFileList({
       <table className="w-full text-sm">
         <thead className="text-left text-xs uppercase tracking-wide text-[var(--text-soft)]">
           <tr>
-            <th className="px-3 py-2"></th>
+            {selectable && (
+              <th className="px-3 py-2">
+                <span className="sr-only">Seleccionar</span>
+              </th>
+            )}
+            <th className="px-3 py-2">
+              <span className="sr-only">Favorito</span>
+            </th>
             {COLUMNS.map((col) => {
               const isActive = sortBy === col.key;
               const sortable = col.sortable !== false;
@@ -149,6 +159,17 @@ function LibraryFileList({
                 key={file._id}
                 className="border-t border-[var(--line-soft)] hover:bg-white"
               >
+                {selectable && (
+                  <td className="px-3 py-2">
+                    <input
+                      type="checkbox"
+                      checked={selectedIds?.has?.(file._id) || false}
+                      onChange={() => onToggleSelected?.(file._id)}
+                      className="h-4 w-4"
+                      aria-label={`Seleccionar ${file.filename}`}
+                    />
+                  </td>
+                )}
                 <td className="px-3 py-2">
                   {onFavoriteToggle && (
                     <button

@@ -101,6 +101,8 @@ function LibraryHomePage() {
   const [selectedFileIds, setSelectedFileIds] = useState(() => new Set());
   const [selectedFolderIds, setSelectedFolderIds] = useState(() => new Set());
   const [moveModalItems, setMoveModalItems] = useState(null);
+  const [isZipDownloading, setIsZipDownloading] = useState(false);
+  const [zipError, setZipError] = useState("");
   const [pendingCount, setPendingCount] = useState(0);
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [previewFile, setPreviewFile] = useState(null);
@@ -213,7 +215,50 @@ function LibraryHomePage() {
   const exitSelectionMode = useCallback(() => {
     setSelectionMode(false);
     clearSelection();
+    setZipError("");
   }, [clearSelection]);
+
+  // «Seleccionar todo»: marca (o desmarca) los archivos visibles en esta
+  // página. Lo ya marcado en otras páginas o carpetas se conserva.
+  const toggleSelectAllFiles = useCallback(() => {
+    const pageIds = (files || []).map((file) => file._id);
+    setSelectedFileIds((prev) => {
+      const next = new Set(prev);
+      const allSelected = pageIds.length > 0 && pageIds.every((id) => next.has(id));
+      pageIds.forEach((id) => (allSelected ? next.delete(id) : next.add(id)));
+      return next;
+    });
+  }, [files]);
+
+  // Descarga los archivos seleccionados en un solo .zip. Las carpetas no se
+  // incluyen; los enlaces van listados en LEEME.txt dentro del zip.
+  const handleDownloadZip = useCallback(async () => {
+    const ids = [...selectedFileIds];
+    if (!ids.length || isZipDownloading) return;
+    setIsZipDownloading(true);
+    setZipError("");
+    try {
+      const blob = await fileService.downloadZip(ids);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `biblioteca-${new Date().toISOString().slice(0, 10)}.zip`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 60 * 1000);
+    } catch (error) {
+      const fromServer =
+        typeof error?.code === "string" && /^(ZIP_|RATE_LIMITED)/.test(error.code);
+      setZipError(
+        fromServer && error.message
+          ? error.message
+          : "No se pudo descargar el .zip. Revisa tu conexión e inténtalo de nuevo."
+      );
+    } finally {
+      setIsZipDownloading(false);
+    }
+  }, [selectedFileIds, isZipDownloading]);
 
   const openMoveModalForFolder = useCallback((folder) => {
     setMoveModalItems([{ _id: folder._id, type: "folder", name: folder.name }]);
@@ -367,6 +412,11 @@ function LibraryHomePage() {
     sortOrder,
   });
 
+  const pageFileIds = (files || []).map((file) => file._id);
+  const selectedOnPage = pageFileIds.filter((id) => selectedFileIds.has(id)).length;
+  const allPageFilesSelected =
+    pageFileIds.length > 0 && selectedOnPage === pageFileIds.length;
+
   const openSearchPalette = () => {
     if (typeof window !== "undefined" && typeof window.__openSearch === "function") {
       window.__openSearch();
@@ -462,41 +512,89 @@ function LibraryHomePage() {
         {contentError && <div className="status-error">{contentError}</div>}
 
         {user && user.role !== "usuario" && (
-          <section className="flex items-center justify-between rounded-[20px] bg-white/70 px-4 py-2 shadow-sm">
-            <div className="flex items-center gap-3">
-              <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
-                <input
-                  type="checkbox"
-                  checked={selectionMode}
-                  onChange={(e) => {
-                    if (!e.target.checked) exitSelectionMode();
-                    else setSelectionMode(true);
-                  }}
-                />
-                Modo selección
-              </label>
-              {selectionMode && (
-                <span className="text-xs text-[var(--text-muted)]">
-                  {selectedFileIds.size + selectedFolderIds.size} seleccionados
-                </span>
+          <section
+            aria-label="Selección de archivos"
+            className="rounded-[20px] bg-white/70 px-4 py-2 shadow-sm"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-3">
+                <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+                  <input
+                    type="checkbox"
+                    checked={selectionMode}
+                    onChange={(e) => {
+                      if (!e.target.checked) exitSelectionMode();
+                      else setSelectionMode(true);
+                    }}
+                  />
+                  Modo selección
+                </label>
+                {selectionMode && pageFileIds.length > 0 && (
+                  <label className="flex items-center gap-2 text-sm text-[var(--text-main)]">
+                    <input
+                      type="checkbox"
+                      checked={allPageFilesSelected}
+                      ref={(el) => {
+                        if (el) {
+                          el.indeterminate = selectedOnPage > 0 && !allPageFilesSelected;
+                        }
+                      }}
+                      onChange={toggleSelectAllFiles}
+                    />
+                    Seleccionar todo
+                  </label>
+                )}
+                {selectionMode && (
+                  <span
+                    className="text-xs text-[var(--text-muted)]"
+                    aria-live="polite"
+                  >
+                    {selectedFileIds.size + selectedFolderIds.size} seleccionados
+                  </span>
+                )}
+              </div>
+              {selectionMode && (selectedFileIds.size + selectedFolderIds.size > 0) && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={clearSelection}
+                    className="app-button-ghost"
+                  >
+                    Limpiar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleDownloadZip}
+                    disabled={selectedFileIds.size === 0 || isZipDownloading}
+                    aria-busy={isZipDownloading}
+                    className={`app-button-secondary ${
+                      selectedFileIds.size === 0 || isZipDownloading
+                        ? "cursor-not-allowed opacity-50"
+                        : ""
+                    }`}
+                  >
+                    {isZipDownloading
+                      ? "Preparando .zip..."
+                      : "Descargar seleccionados (.zip)"}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={openMoveModalForSelection}
+                    className="app-button-primary"
+                  >
+                    Mover seleccionados
+                  </button>
+                </div>
               )}
             </div>
-            {selectionMode && (selectedFileIds.size + selectedFolderIds.size > 0) && (
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={clearSelection}
-                  className="app-button-ghost"
-                >
-                  Limpiar
-                </button>
-                <button
-                  type="button"
-                  onClick={openMoveModalForSelection}
-                  className="app-button-primary"
-                >
-                  Mover seleccionados
-                </button>
+            {selectionMode && selectedFolderIds.size > 0 && (
+              <p className="mt-1 text-xs text-[var(--text-muted)]">
+                Las carpetas no se incluyen en el .zip: solo los archivos seleccionados.
+              </p>
+            )}
+            {zipError && (
+              <div className="status-error mt-2" role="alert">
+                {zipError}
               </div>
             )}
           </section>
@@ -617,6 +715,9 @@ function LibraryHomePage() {
                 onCommentsClick={setCommentsFile}
                 onFavoriteToggle={toggleFavorite}
                 favoriteIds={favoriteIds}
+                selectable={selectionMode}
+                selectedIds={selectedFileIds}
+                onToggleSelected={toggleFileSelected}
               />
             ) : (
               <LibraryFileGrid

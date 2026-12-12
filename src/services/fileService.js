@@ -178,7 +178,34 @@ const trackAccess = async (fileId, action) => {
   }
 };
 
+// Descarga varios archivos juntos en un .zip (POST /files/zip).
+// El backend revisa el permiso de cada archivo; si uno no corresponde,
+// rechaza todo el pedido con un mensaje en castellano. Devuelve un Blob.
+const downloadZip = async (fileIds) => {
+  try {
+    const response = await api.post(
+      "/files/zip",
+      { ids: fileIds },
+      { responseType: "blob", timeout: 0 }
+    );
+    return response.data;
+  } catch (error) {
+    // Con responseType "blob" el JSON de error también llega como Blob.
+    if (typeof Blob !== "undefined" && error instanceof Blob) {
+      let parsed = null;
+      try {
+        parsed = JSON.parse(await error.text());
+      } catch {
+        parsed = null;
+      }
+      throw parsed || { message: "No se pudo descargar el .zip." };
+    }
+    throw error;
+  }
+};
+
 const fileService = {
+  downloadZip,
   listFiles,
   uploadFile,
   addLink,
