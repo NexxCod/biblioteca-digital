@@ -29,6 +29,10 @@ import {
 import { listRecentForMe, listRecentUploads } from "../controllers/recentController.js";
 import { downloadFilesZip } from "../controllers/zipDownloadController.js";
 import { zipDownloadLimiter } from "../middleware/rateLimiters.js";
+import {
+  getFileById,
+  getClasificacion,
+} from "../controllers/fileDetailController.js";
 
 const uploadTempDir = path.join(os.tmpdir(), "biblioteca-digital-uploads");
 fs.mkdirSync(uploadTempDir, { recursive: true });
@@ -134,9 +138,13 @@ router.get("/my-pending", protect, listMyPendingFiles);
 router.get("/recent", protect, listRecentForMe);
 router.get("/recent-uploads", protect, listRecentUploads);
 router.get("/check-name", protect, checkFilenameInFolder);
+// Estantes y tipos con sus rótulos (formulario de subida, /subir?estante=…).
+router.get("/clasificacion", protect, getClasificacion);
 
 router.post("/upload", protect, uploadSingleFile, uploadFile);
 router.get("/", protect, getFilesByFolder);
+// Un archivo, para el enlace directo /file/<id> (misma regla que la descarga).
+router.get("/:id", protect, getFileById);
 router.post("/add-link", protect, addLink);
 
 router.post("/:id/access", protect, trackFileAccess);
