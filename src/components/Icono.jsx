@@ -205,6 +205,50 @@ const TRAZOS = {
       <path d="M7.5 7.5h.01" />
     </>
   ),
+  compartir: (
+    <>
+      <circle cx="18" cy="5" r="3" />
+      <circle cx="6" cy="12" r="3" />
+      <circle cx="18" cy="19" r="3" />
+      <path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4" />
+    </>
+  ),
+  mensaje: <path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z" />,
+  estante: (
+    <>
+      <path d="m16 6 4 14" />
+      <path d="M12 6v14" />
+      <path d="M8 8v12" />
+      <path d="M4 4v16" />
+    </>
+  ),
+  ordenar: (
+    <>
+      <path d="M3 6h18" />
+      <path d="M7 12h10" />
+      <path d="M10 18h4" />
+    </>
+  ),
+  camara: (
+    <>
+      <path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3Z" />
+      <circle cx="12" cy="13" r="3" />
+    </>
+  ),
+  archivar: (
+    <>
+      <rect width="20" height="5" x="2" y="3" rx="1" />
+      <path d="M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8" />
+      <path d="M10 12h4" />
+    </>
+  ),
+  "subir-nivel": (
+    <>
+      <path d="m9 10 3-3 3 3" />
+      <path d="M12 7v10" />
+      <path d="M5 21h14" />
+    </>
+  ),
 };
 
 function Icono({ nombre, tamano = 16, relleno = false, className = "", titulo }) {

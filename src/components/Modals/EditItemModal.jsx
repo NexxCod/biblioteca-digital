@@ -5,6 +5,7 @@ import CreateFolderForm from '../CreateFolderForm'; // Para editar carpetas
 import EditFileForm from '../EditFileForm';       // Para editar archivos/enlaces
 import folderService from '../../services/folderService';
 import fileService from '../../services/fileService';
+import { olvidarArchivosVisibles } from '../../hooks/useArchivosVisibles';
 
 function EditItemModal({ isOpen, onClose, itemToEdit, groupsToShow, onItemUpdated }) {
   const [formData, setFormData] = useState({});
@@ -24,6 +25,9 @@ function EditItemModal({ isOpen, onClose, itemToEdit, groupsToShow, onItemUpdate
           description: itemToEdit.description || "",
           tags: itemToEdit.tags?.map((tag) => tag.name).join(", ") || "",
           assignedGroupId: itemToEdit.assignedGroup?._id || "",
+          estante: itemToEdit.estante || "",
+          tipoMaterial: itemToEdit.tipoMaterial || "",
+          tema: itemToEdit.tema || "",
         });
       }
       setError('');
@@ -60,6 +64,17 @@ function EditItemModal({ isOpen, onClose, itemToEdit, groupsToShow, onItemUpdate
           tags: formData.tags?.trim(), // Backend espera un string de tags
           assignedGroupId: formData.assignedGroupId || null,
         };
+        // Estante, tipo y tema: solo lo que cambió ("" lo deja vacío). Así
+        // guardar otra cosa no marca como «puesto por una persona» un estante
+        // que nadie tocó (el panel Orden solo propone para lo vacío).
+        const clasificacion = {
+          estante: formData.estante || "",
+          tipoMaterial: formData.tipoMaterial || "",
+          tema: (formData.tema || "").trim(),
+        };
+        for (const [campo, valor] of Object.entries(clasificacion)) {
+          if (valor !== (itemToEdit[campo] || "")) fileUpdateData[campo] = valor;
+        }
          if (!fileUpdateData.filename) {
             setError("El nombre del archivo/enlace no puede estar vacío.");
             setIsUpdating(false);
@@ -67,6 +82,7 @@ function EditItemModal({ isOpen, onClose, itemToEdit, groupsToShow, onItemUpdate
         }
         await fileService.updateFile(itemToEdit._id, fileUpdateData);
       }
+      olvidarArchivosVisibles(); // los conteos por estante cambian
       onItemUpdated(); // Callback para refrescar
       onClose();       // Cerrar modal
     } catch (err) {

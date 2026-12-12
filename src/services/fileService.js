@@ -204,7 +204,25 @@ const downloadZip = async (fileIds) => {
   }
 };
 
+// Un archivo, para el enlace directo /file/<id> (GET /files/:id). Responde
+// 403 con code FILE_FORBIDDEN si existe pero esta cuenta no lo ve.
+const getFile = async (fileId) => {
+  const r = await api.get(`/files/${fileId}`);
+  return r.data;
+};
+
+// Todo lo visible para esta cuenta, sin paginar (GET /files sin carpeta ni
+// página). Lo usan el inicio por estantes y cada estante: el backend todavía
+// no filtra ni cuenta por estante o tipo, así que se agrupa aquí. Igual se
+// mandan `estante` y `tipoMaterial`, por si el backend aprende a filtrar.
+const listVisibleFiles = async (params = {}) => {
+  const data = await listFiles(null, params);
+  return Array.isArray(data) ? data : data?.items || [];
+};
+
 const fileService = {
+  getFile,
+  listVisibleFiles,
   downloadZip,
   listFiles,
   uploadFile,

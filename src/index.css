@@ -972,6 +972,137 @@
     font-size: 12.5px !important;
   }
 
+  /* ── Plan de adopción: estantes, chips de tipo y pestañas ──
+     Cada estante toma un tono del espectro (por --m), como los tipos de
+     archivo: el mismo estante, el mismo color en todas partes. */
+  .estante-neuro { --m: var(--mod-rm); }
+  .estante-torax { --m: var(--mod-tc); }
+  .estante-abdomen { --m: var(--mod-eco); }
+  .estante-msk { --m: var(--mod-rx); }
+  .estante-mama { --m: var(--mod-mamo); }
+  .estante-vascular { --m: var(--mod-interv); }
+  .estante-cuello { --m: var(--mod-mixta); }
+  .estante-otro { --m: var(--accent); }
+
+  /* Tarjeta de un estante: toda la tarjeta es el enlace. */
+  .tarjeta-estante {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    border-left: 4px solid color-mix(in srgb, var(--m, var(--accent)) 70%, transparent);
+    background-color: var(--card);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color var(--t-fast), transform 90ms ease;
+  }
+  .tarjeta-estante:hover {
+    border-color: color-mix(in srgb, var(--m, var(--accent)) 55%, var(--line));
+  }
+  .tarjeta-estante:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tarjeta-estante .cifra {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pestañas de página (Estantes / Colecciones; las del panel Orden). */
+  .pestanas {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .pestanas > a,
+  .pestanas > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--t-fast), border-color var(--t-fast);
+  }
+  .pestanas > a:hover,
+  .pestanas > button:hover {
+    color: var(--ink);
+  }
+  .pestanas > a[aria-current="page"],
+  .pestanas > button[aria-selected="true"] {
+    color: var(--accent-ink);
+    border-bottom-color: var(--accent);
+  }
+  .pestanas .cuenta {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 7px;
+    border-radius: 999px;
+    background-color: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
+  /* Chips para elegir (tipo de material, estante en la subida). */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--field-border);
+    background-color: var(--card);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  }
+  .chip:hover {
+    border-color: var(--accent);
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"] {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .chip .cuenta {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .chip[aria-pressed="true"] .cuenta,
+  .chip[aria-checked="true"] .cuenta {
+    color: var(--accent-ink);
+  }
+  .chip:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
   /* El texto que solo leen los lectores de pantalla. */
   .solo-lector {
     position: absolute;
@@ -1005,6 +1136,9 @@
   }
   .seg > button {
     min-height: 40px;
+  }
+  .chip {
+    min-height: 44px;
   }
   .app-input,
   .app-select,

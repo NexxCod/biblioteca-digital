@@ -1,5 +1,6 @@
 // src/components/EditFileForm.jsx
 import React from 'react';
+import { ESTANTES, TIPOS_MATERIAL, TEMA_MAX } from '../utils/clasificacion';
 
 function EditFileForm({
     formData, // Objeto con { filename, description, tags, assignedGroupId }
@@ -56,6 +57,53 @@ function EditFileForm({
                     onChange={handleChange}
                     className="w-full px-3 py-2 border border-field-border rounded-md shadow-sm focus:outline-none focus:ring-accent focus:border-accent"
                  />
+            </div>
+
+            {/* Estante, tipo y tema (plan de adopción): dónde se encuentra. */}
+            <div className="mb-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                    <label htmlFor="editEstante" className="field-label">Estante</label>
+                    <select
+                        id="editEstante"
+                        name="estante"
+                        value={formData.estante || ''}
+                        onChange={handleChange}
+                        className="app-select"
+                    >
+                        <option value="">Sin estante (por ordenar)</option>
+                        {ESTANTES.map((e) => (
+                            <option key={e.clave} value={e.clave}>{e.rotulo}</option>
+                        ))}
+                    </select>
+                </div>
+                <div>
+                    <label htmlFor="editTipoMaterial" className="field-label">Tipo de material</label>
+                    <select
+                        id="editTipoMaterial"
+                        name="tipoMaterial"
+                        value={formData.tipoMaterial || ''}
+                        onChange={handleChange}
+                        className="app-select"
+                    >
+                        <option value="">Sin tipo (por ordenar)</option>
+                        {TIPOS_MATERIAL.map((t) => (
+                            <option key={t.clave} value={t.clave}>{t.rotulo}</option>
+                        ))}
+                    </select>
+                </div>
+                <div className="sm:col-span-2">
+                    <label htmlFor="editTema" className="field-label">Tema (opcional)</label>
+                    <input
+                        type="text"
+                        id="editTema"
+                        name="tema"
+                        value={formData.tema || ''}
+                        onChange={handleChange}
+                        maxLength={TEMA_MAX}
+                        placeholder="p. ej. Absceso cerebral"
+                        className="app-input"
+                    />
+                </div>
             </div>
 
              {/* Grupo */}
