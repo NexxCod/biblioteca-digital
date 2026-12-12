@@ -235,7 +235,7 @@ const createDriveUploadSession = async (req, res) => {
       }
       const carpeta = await carpetaDeEstante(
         clasificacion.cambios.estante,
-        req.user._id
+        req.user
       );
       folderId = String(carpeta._id);
     } else {

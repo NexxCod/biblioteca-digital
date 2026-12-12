@@ -12,11 +12,13 @@
 
 import Folder from "../models/Folder.js";
 import { normalizarTexto, rotuloEstante } from "./clasificacion.js";
+import { reactivarSiArchivada } from "./reactivarCarpeta.js";
 
 const RAIZ_ESTANTES = "Estantes";
 const ROLES_QUE_SUBEN = ["admin", "docente", "residente"];
 
-const hijaPorNombre = async (parentFolder, nombre, userId) => {
+// `actor`: la cuenta que sube (req.user), para la auditoría.
+const hijaPorNombre = async (parentFolder, nombre, actor) => {
   const objetivo = normalizarTexto(nombre);
   const buscar = async () =>
     (await Folder.find({ parentFolder }).select("name parentFolder assignedGroup createdBy archivedAt").lean())
@@ -24,17 +26,15 @@ const hijaPorNombre = async (parentFolder, nombre, userId) => {
 
   const existente = await buscar();
   if (existente) {
-    // Si alguien la archivó, la subida la reactiva: es la carpeta del estante.
-    if (existente.archivedAt) {
-      await Folder.updateOne({ _id: existente._id }, { $set: { archivedAt: null, archivedBy: null } });
-    }
-    return existente;
+    // Si alguien la archivó, la subida la reactiva (es la carpeta del
+    // estante) y queda en AuditLog.
+    return reactivarSiArchivada(existente, { actor, origen: "estante" });
   }
   try {
     const creada = await Folder.create({
       name: nombre,
       parentFolder,
-      createdBy: userId,
+      createdBy: actor?._id,
       assignedGroup: null,
     });
     return creada.toObject();
@@ -48,15 +48,16 @@ const hijaPorNombre = async (parentFolder, nombre, userId) => {
 };
 
 // Devuelve la carpeta «Estantes/<rótulo>» del estante (la crea si falta).
-const carpetaDeEstante = async (estante, userId) => {
+// `actor` es req.user (quien sube).
+const carpetaDeEstante = async (estante, actor) => {
   const rotulo = rotuloEstante(estante);
   if (!rotulo) {
     const error = new Error("estante inválido.");
     error.statusCode = 400;
     throw error;
   }
-  const raiz = await hijaPorNombre(null, RAIZ_ESTANTES, userId);
-  return hijaPorNombre(raiz._id, rotulo, userId);
+  const raiz = await hijaPorNombre(null, RAIZ_ESTANTES, actor);
+  return hijaPorNombre(raiz._id, rotulo, actor);
 };
 
 const puedeSubirSinCarpeta = (user) => ROLES_QUE_SUBEN.includes(user?.role);

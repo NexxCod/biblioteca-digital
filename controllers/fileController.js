@@ -322,7 +322,7 @@ const uploadFile = async (req, res) => {
     try {
       const carpeta = await carpetaDeEstante(
         clasificacion.cambios.estante,
-        req.user._id
+        req.user
       );
       folderId = String(carpeta._id);
     } catch (error) {
@@ -620,7 +620,7 @@ const addLink = async (req, res) => {
     try {
       const carpeta = await carpetaDeEstante(
         clasificacion.cambios.estante,
-        req.user._id
+        req.user
       );
       folderId = String(carpeta._id);
     } catch (error) {

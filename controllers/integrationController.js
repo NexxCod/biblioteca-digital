@@ -11,6 +11,7 @@ import { unlink } from "fs/promises";
 import "dotenv/config";
 import User from "../models/User.js";
 import Folder from "../models/Folder.js";
+import { reactivarSiArchivada } from "../utils/reactivarCarpeta.js";
 import File from "../models/File.js";
 import FileVersion from "../models/FileVersion.js";
 import {
@@ -226,12 +227,16 @@ const parseFolderPath = (raw) => {
   return clean.length > 0 ? clean : null;
 };
 
-const findOrCreateChildFolder = async (parentFolderId, segment, userId) => {
+// `actor`: el usuario actuante de la integración (para createdBy y AuditLog).
+// Si la carpeta de la ruta está archivada (panel «Orden»), la subida desde
+// Preinforme la reactiva y lo audita (utils/reactivarCarpeta.js): si no, el
+// archivo caería en una carpeta oculta.
+const findOrCreateChildFolder = async (parentFolderId, segment, actor) => {
   const target = normalizeFolderName(segment);
 
   const matchAmongSiblings = async () => {
     const siblings = await Folder.find({ parentFolder: parentFolderId })
-      .select("name")
+      .select("name archivedAt")
       .lean();
     return (
       siblings.find((f) => normalizeFolderName(f.name) === target) || null
@@ -239,13 +244,19 @@ const findOrCreateChildFolder = async (parentFolderId, segment, userId) => {
   };
 
   const existing = await matchAmongSiblings();
-  if (existing) return existing;
+  if (existing) {
+    const activa = await reactivarSiArchivada(existing, {
+      actor,
+      origen: "integracion",
+    });
+    return { _id: activa._id, name: activa.name };
+  }
 
   try {
     const created = await Folder.create({
       name: segment, // se guarda tal como llegó (el schema hace trim)
       parentFolder: parentFolderId,
-      createdBy: userId,
+      createdBy: actor?._id,
       assignedGroup: null,
     });
     return { _id: created._id, name: created.name };
@@ -254,13 +265,13 @@ const findOrCreateChildFolder = async (parentFolderId, segment, userId) => {
     // creó entre la consulta y el create — re-consultamos.
     if (error?.code === 11000) {
       const raced = await matchAmongSiblings();
-      if (raced) return raced;
+      if (raced) return { _id: raced._id, name: raced.name };
     }
     throw error;
   }
 };
 
-const resolveFolderPath = async (segments, userId) => {
+const resolveFolderPath = async (segments, actor) => {
   let parentFolderId = null;
   const folderPathIds = [];
   const folderPathNames = [];
@@ -269,7 +280,7 @@ const resolveFolderPath = async (segments, userId) => {
     const folder = await findOrCreateChildFolder(
       parentFolderId,
       segment,
-      userId
+      actor
     );
     parentFolderId = folder._id;
     folderPathIds.push(String(folder._id));
@@ -336,7 +347,7 @@ const uploadIntegrationFile = async (req, res) => {
     req.user = user; // actor para logAudit
 
     const { folderId, folderPathIds, folderPathNames } =
-      await resolveFolderPath(segments, user._id);
+      await resolveFolderPath(segments, user);
 
     // Subida a Drive: mismo patrón que uploadFile de fileController.
     const sanitizedOriginalName = sanitizeFilename(
@@ -519,6 +530,7 @@ export {
   ssoToken,
   uploadIntegrationFile,
   deleteIntegrationFile,
+  findOrCreateChildFolder,
 };
 
 // Config pública para la plataforma integrada (R30): el tope de subida REAL.
