@@ -34,7 +34,7 @@ function AddLinkModal({ isOpen, onClose, targetFolderId, groupsToShow, onLinkAdd
     // Validación simple de URL (puedes mejorarla con una regex más robusta)
     try {
         new URL(linkUrl.trim());
-    } catch (_) {
+    } catch {
         setError("La URL proporcionada no parece ser válida.");
         return;
     }

@@ -148,7 +148,7 @@ function LibraryFileCard({
       fileService.trackAccess(file._id, "download");
       setDownloadBump((b) => b + 1);
       window.open(file.secureUrl, "_blank");
-    } catch (_error) {
+    } catch {
       setDownloadError("No se pudo abrir el archivo.");
     } finally {
       setIsDownloading(false);

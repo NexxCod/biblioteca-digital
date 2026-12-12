@@ -120,7 +120,7 @@ function LibraryHomePage() {
         try {
           const groupsData = await groupService.listGroups();
           setAvailableGroups(groupsData || []);
-        } catch (_error) {
+        } catch {
           setAvailableGroups([]);
         }
       } else if (user) {
@@ -144,7 +144,7 @@ function LibraryHomePage() {
       try {
         const tagsData = await tagService.listTags({ lite: true });
         setAvailableTags(tagsData || []);
-      } catch (_error) {
+      } catch {
         setAvailableTags([]);
       }
     };
@@ -402,8 +402,6 @@ function LibraryHomePage() {
     !contentError &&
     (folderIdFromUrl || currentFolder || isGlobalFilesView) &&
     pagination.totalPages > 1;
-  const hasActiveFilters =
-    Boolean(searchTerm || filterFileType || filterTags.length || sortBy !== "createdAt" || sortOrder !== "desc");
   const activeFilterCount = countActiveFilters({
     searchTerm,
     filterFileType,
