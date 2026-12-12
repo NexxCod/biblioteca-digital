@@ -21,6 +21,17 @@ const folderSchema = new mongoose.Schema({
         type: mongoose.Schema.Types.ObjectId,
         ref: 'Group',
         default: null // null significa que es pública (o visible según rol)
+    },
+    // Archivada desde el panel «Orden» (solo carpetas vacías). No se borra:
+    // deja de listarse y se puede desarchivar. null = activa.
+    archivedAt: {
+        type: Date,
+        default: null
+    },
+    archivedBy: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        default: null
     }
 }, {
     timestamps: true

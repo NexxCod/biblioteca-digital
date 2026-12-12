@@ -108,7 +108,8 @@ const listFolders = async (req, res) => {
         let filter = {};
 
         // 1. Filtro base por nivel (raíz o subcarpeta)
-        const baseFilter = { parentFolder: parentFolder || null };
+        // Las carpetas archivadas desde el panel «Orden» no se listan.
+        const baseFilter = { parentFolder: parentFolder || null, archivedAt: null };
 
         // 2. Construir filtro de permisos según el rol
         if (user.role === 'admin') {
@@ -478,7 +479,7 @@ const listAllVisibleFolders = async (req, res) => {
                 return res.status(403).json({ message: 'Rol no autorizado.' });
             }
         }
-        const folders = await Folder.find(filter)
+        const folders = await Folder.find({ $and: [filter, { archivedAt: null }] })
             .select('name parentFolder assignedGroup createdBy')
             .sort({ name: 1 })
             .lean();

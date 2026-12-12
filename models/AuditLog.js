@@ -13,6 +13,12 @@ const AUDIT_ACTIONS = [
   "update_folder",
   "create_folder",
   "update_settings",
+  // Panel «Orden» (contrato de adopción, sección 4): lo que una persona
+  // confirmó a partir de una propuesta.
+  "classify_files",
+  "archive_folder",
+  "unarchive_folder",
+  "flatten_folder",
 ];
 
 const auditLogSchema = new mongoose.Schema(

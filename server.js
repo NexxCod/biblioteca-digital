@@ -17,6 +17,7 @@ import announcementRoutes from "./routes/announcementRoutes.js";
 import favoritesRoutes from "./routes/favoritesRoutes.js";
 import searchRoutes from "./routes/searchRoutes.js";
 import integrationRoutes from "./routes/integrationRoutes.js";
+import ordenRoutes from "./routes/ordenRoutes.js";
 import { startCronWorker } from "./utils/cronWorker.js";
 
 connectDB();
@@ -89,6 +90,7 @@ app.use("/api/announcements", announcementRoutes);
 app.use("/api/favorites", favoritesRoutes);
 app.use("/api/search", searchRoutes);
 app.use("/api/integration", integrationRoutes);
+app.use("/api/orden", ordenRoutes);
 
 const PORT = process.env.PORT || 5000;
 

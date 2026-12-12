@@ -92,6 +92,7 @@ const globalSearch = async (req, res) => {
       Folder.find({
         ...folderFilter,
         name: regex,
+        archivedAt: null,
       })
         .sort({ name: 1 })
         .limit(limit)
