@@ -1,0 +1,5 @@
+# Cada parte (backend/, frontend/) tiene además su propio .gitignore.
+node_modules
+.env
+*.log
+.DS_Store

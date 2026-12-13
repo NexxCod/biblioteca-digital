@@ -1,0 +1,47 @@
+# Integración continua de la Biblioteca (monorepo: backend/ y frontend/).
+#
+# Servidor: las pruebas no necesitan Mongo, Drive ni secretos; comprueban que
+# el grafo de módulos evalúa y que la API de integración expone el contrato
+# acordado con preinforme-analytics (nació porque un `import` olvidado impidió
+# arrancar el backend sin que nada lo detectara).
+# Pantalla: lint y build de Vite, para que un error de compilación falle aquí
+# y no en el despliegue.
+# `npm ci` exige que package-lock.json esté al día con package.json.
+name: Pruebas
+
+on:
+  push:
+    branches: ['**']
+  pull_request:
+
+jobs:
+  servidor:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci
+      - run: npm test
+
+  pantalla:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run build
