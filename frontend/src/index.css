@@ -1,0 +1,1229 @@
+/* ============================================================
+   Biblioteca digital — sistema visual
+   Calcado de «Sala de lectura», la identidad de Preinforme Analytics
+   (public/styles.css de preinforme-analytics): los mismos tokens, las
+   mismas tres voces y el mismo ritmo de tarjetas, para que pasar de una
+   aplicación a la otra no se note.
+
+   Reglas que no se ven a simple vista:
+   - Ningún color fijo en los componentes: todo sale de los tokens de abajo,
+     expuestos a Tailwind en @theme (bg-card, text-ink, text-muted,
+     border-line, bg-accent, text-on-accent, bg-danger-bg…). Así el modo
+     oscuro cambia solo, sin reglas «[data-theme=dark] .bg-white».
+   - Texto sobre el acento va en text-on-accent (blanco en claro, tinta
+     oscura en oscuro, donde el acento es menta clara). Nunca text-white.
+   - Cada par texto/fondo cumple AA; el ratio va anotado como en Preinforme.
+   ============================================================ */
+
+@import "tailwindcss";
+@import "react-tooltip/dist/react-tooltip.css";
+
+/* Tres voces, autoalojadas (en la red del hospital los CDN suelen estar
+   bloqueados): Bricolage Grotesque para títulos y cifras, Inter para la
+   interfaz, Source Code Pro solo para claves y atajos. */
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("./assets/fonts/inter-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Bricolage Grotesque";
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+  src: url("./assets/fonts/bricolage-grotesque-latin.woff2") format("woff2");
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC,
+    U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: "Source Code Pro";
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url("./assets/fonts/source-code-pro-latin-400-normal.woff2") format("woff2");
+}
+
+/* ── Tokens (claro) ─────────────────────────────────────────────────── */
+:root {
+  --accent: #0B7D6B;        /* 5,1:1 sobre blanco */
+  --accent-2: #096B5C;      /* al pasar por encima; blanco encima da 6,4:1 */
+  --accent-soft: #E0F3EF;
+  --accent-ink: #086052;    /* texto acentuado sobre claro, 6,5:1 */
+  --on-accent: #ffffff;
+  --danger-on: #ffffff;
+
+  /* Borde de CONTROLES (campos): 3:1 mínimo (WCAG 1.4.11). */
+  --field-border: #7C879C;  /* 3,6:1 sobre blanco */
+  --placeholder: #636E84;   /* 5,1:1 */
+  --campo: #FFFFFF;
+
+  /* Superficies y tinta */
+  --bg: #F3F5FA;
+  --card: #FFFFFF;
+  --surface-2: #F0F3F9;
+  --surface-3: #E6EBF4;
+  --ink: #111727;
+  --muted: #566178;         /* 6,2:1 sobre blanco, 5,7:1 sobre --bg */
+  --line: #DDE3EE;
+  --rule: #C3CCDC;
+
+  /* Semánticos: sólido, fondo teñido y tinta legible sobre él */
+  --ok: #23824E;       --ok-bg: #E2F3E8;      --ok-ink: #1B5E38;      /* 6,7:1 */
+  --warn: #A3540F;     --warn-bg: #F8EBDD;    --warn-ink: #7A3D08;    /* 7,2:1 */
+  --danger: #C22F45;   --danger-bg: #FBE4E7;  --danger-ink: #8E1D30;  /* 7,3:1 */
+  --info: #1F6FC4;     --info-bg: #E2EEFB;    --info-ink: #17528F;    /* 6,8:1 */
+  --violet: #6B4FD8;   --violet-bg: #ECE8FC;  --violet-ink: #4A34A6;
+
+  --hl-warn: #FCF5EC;
+  --hl-ok: #EFF8F2;
+  --hl-danger: #FDF0F2;
+  --hl-info: #EEF4FC;
+
+  /* El espectro: el tono de cada tipo de archivo sale de aquí (como las
+     modalidades en Preinforme: el mismo tipo, el mismo color en todas partes). */
+  --mod-tc: #1F6FC4;
+  --mod-rm: #6B4FD8;
+  --mod-eco: #4B7A1E;
+  --mod-rx: #A3540F;
+  --mod-mamo: #B8327A;
+  --mod-interv: #C2452A;
+  --mod-mixta: #4D5B8C;
+  --espectro: linear-gradient(90deg, #0B7D6B, #1F6FC4 28%, #6B4FD8 52%, #B8327A 76%, #A3540F);
+  --grad-marca: linear-gradient(135deg, #0B7D6B, #1F6FC4);
+  --grad-boton: linear-gradient(135deg, #0B7D6B, #17689E);
+  --lienzo: radial-gradient(1100px 520px at 88% -12%, rgba(31, 111, 196, 0.07), transparent 62%),
+            radial-gradient(900px 480px at 6% -18%, rgba(11, 125, 107, 0.06), transparent 58%);
+  --brillo-tarjeta: none;
+
+  /* Tres voces */
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --display: "Bricolage Grotesque", "Inter", ui-sans-serif, system-ui, sans-serif;
+  --mono: "Source Code Pro", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* La puerta (login): grafito en los dos temas */
+  --sidebar-bg: #0D111B;
+  --sidebar-ink: #CDD4E2;
+  --sidebar-line: rgba(160, 170, 191, 0.13);
+
+  /* Forma y elevación */
+  --radius: 14px;
+  --radius-sm: 9px;
+  --radius-ctl: 10px;
+  --shadow: 0 1px 2px rgba(17, 23, 39, 0.05), 0 8px 24px -16px rgba(17, 23, 39, 0.18);
+  --shadow-lg: 0 24px 60px -20px rgba(17, 23, 39, 0.35);
+  --focus: 0 0 0 3px rgba(11, 125, 107, 0.25);
+  --velo: rgba(17, 23, 39, 0.55);
+
+  --t-fast: 150ms ease;
+  --t-med: 220ms ease;
+
+  /* La estrella de favoritos: ámbar con su par oscuro. */
+  --star: #B8860B;
+
+  /* Alias de los nombres antiguos: las pantallas que aún no se rediseñaron
+     (Administración, modales) los usan y así ya hablan la paleta nueva. */
+  --bg-main: var(--bg);
+  --bg-soft: var(--surface-2);
+  --text-main: var(--ink);
+  --text-muted: var(--muted);
+  --text-soft: var(--muted);
+  --line-soft: var(--line);
+  --line-strong: var(--rule);
+  --brand: var(--accent);
+  --brand-strong: var(--accent-ink);
+  --brand-soft: var(--accent-soft);
+  --brand-bg: var(--accent);
+  --brand-bg-strong: var(--accent-2);
+  --warm: var(--warn);
+  --warm-soft: var(--warn-bg);
+  --panel-strong: var(--card);
+  --panel-muted: var(--card);
+  --surface-1: var(--surface-2);
+  color-scheme: light;
+}
+
+/* ── Tokens (oscuro): se diseña primero, el claro lo sigue ─────────── */
+:root[data-theme="dark"] {
+  --accent: #45D6B5;        /* menta: 9,8:1 sobre la tarjeta */
+  --accent-2: #6FE6CB;
+  --accent-soft: #12332F;
+  --accent-ink: #7BE8D0;
+  --on-accent: #04221C;     /* sobre el acento claro va tinta oscura (9,2:1) */
+  --danger-on: #2B0A10;
+  --field-border: #66738F;  /* 3,7:1 sobre la tarjeta */
+  --placeholder: #909BB2;   /* 6,4:1 */
+  --campo: #0E121B;
+
+  --bg: #0B0E14;
+  --card: #131824;
+  --surface-2: #1A2030;
+  --surface-3: #232B3E;
+  --ink: #EDF0F7;
+  --muted: #A0AABF;         /* 7,6:1 sobre la tarjeta */
+  --line: #262E40;
+  --rule: #364057;
+
+  --ok: #5FD68A;       --ok-bg: #12301F;      --ok-ink: #BDF0CF;
+  --warn: #FFB85C;     --warn-bg: #3A2A12;    --warn-ink: #FFDFB0;
+  --danger: #FF7B8A;   --danger-bg: #3D1A20;  --danger-ink: #FFC9CF;
+  --info: #62B6FF;     --info-bg: #13293F;    --info-ink: #BFDFFF;
+  --violet: #B79CFF;   --violet-bg: #251F42;  --violet-ink: #DCD0FF;
+
+  --hl-warn: #241E14;
+  --hl-ok: #132219;
+  --hl-danger: #26161A;
+  --hl-info: #131F2E;
+
+  --mod-tc: #62B6FF;
+  --mod-rm: #B79CFF;
+  --mod-eco: #B4E36A;
+  --mod-rx: #FFB85C;
+  --mod-mamo: #FF8FC7;
+  --mod-interv: #FF8A6B;
+  --mod-mixta: #A9B6E6;
+  --espectro: linear-gradient(90deg, #45D6B5, #62B6FF 28%, #B79CFF 52%, #FF8FC7 76%, #FFB85C);
+  --grad-marca: linear-gradient(135deg, #45D6B5, #62B6FF);
+  --grad-boton: linear-gradient(135deg, #4FE0BE, #62B6FF);
+  --lienzo: radial-gradient(1100px 520px at 88% -12%, rgba(98, 182, 255, 0.11), transparent 62%),
+            radial-gradient(900px 480px at 6% -18%, rgba(69, 214, 181, 0.08), transparent 58%);
+  --brillo-tarjeta: linear-gradient(180deg, rgba(255, 255, 255, 0.03), transparent 140px);
+
+  --sidebar-bg: #080A0F;
+  --sidebar-ink: #C8CFDD;
+  --sidebar-line: rgba(160, 170, 191, 0.11);
+
+  --star: #FFD166;
+
+  --shadow: 0 1px 0 rgba(0, 0, 0, 0.4), 0 12px 32px -20px rgba(0, 0, 0, 0.75);
+  --shadow-lg: 0 28px 70px -22px rgba(0, 0, 0, 0.85);
+  --focus: 0 0 0 3px rgba(69, 214, 181, 0.3);
+  --velo: rgba(3, 5, 10, 0.68);
+  color-scheme: dark;
+}
+
+/* ── Los tokens, como utilidades de Tailwind ───────────────────────── */
+@theme inline {
+  --font-sans: var(--sans);
+  --font-display: var(--display);
+  --font-mono: var(--mono);
+
+  --color-bg: var(--bg);
+  --color-card: var(--card);
+  --color-surface-2: var(--surface-2);
+  --color-surface-3: var(--surface-3);
+  --color-campo: var(--campo);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-rule: var(--rule);
+  --color-field-border: var(--field-border);
+  --color-placeholder: var(--placeholder);
+
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+
+  --color-ok: var(--ok);
+  --color-ok-bg: var(--ok-bg);
+  --color-ok-ink: var(--ok-ink);
+  --color-warn: var(--warn);
+  --color-warn-bg: var(--warn-bg);
+  --color-warn-ink: var(--warn-ink);
+  --color-danger: var(--danger);
+  --color-danger-bg: var(--danger-bg);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-on: var(--danger-on);
+  --color-info: var(--info);
+  --color-info-bg: var(--info-bg);
+  --color-info-ink: var(--info-ink);
+  --color-violet: var(--violet);
+  --color-violet-bg: var(--violet-bg);
+  --color-violet-ink: var(--violet-ink);
+  --color-star: var(--star);
+  --color-velo: var(--velo);
+
+  --radius-card: var(--radius);
+  --radius-ctl: var(--radius-ctl);
+
+  --shadow-card: var(--shadow);
+  --shadow-flotante: var(--shadow-lg);
+}
+
+/* ── Base ───────────────────────────────────────────────────────────── */
+@layer base {
+  html {
+    min-height: 100%;
+    /* La barra superior es pegajosa: sin esto tapa el elemento enfocado. */
+    scroll-padding-top: 88px;
+  }
+
+  body {
+    min-height: 100vh;
+    margin: 0;
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--ink);
+    /* El lienzo: dos luces tenues arriba, fijas al desplazar. */
+    background-color: var(--bg);
+    background-image: var(--lienzo);
+    background-attachment: fixed;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-feature-settings: "cv11", "ss01";
+    transition: background-color var(--t-med), color var(--t-med);
+  }
+
+  #root {
+    min-height: 100vh;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--display);
+    letter-spacing: -0.012em;
+    text-wrap: balance;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--accent) 35%, transparent);
+    color: var(--ink);
+  }
+
+  /* El foco es un anillo del acento, igual en todas partes. */
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  button,
+  [role="button"],
+  select,
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--rule) transparent;
+  }
+
+  kbd {
+    font-family: var(--mono);
+  }
+}
+
+/* ── Piezas ─────────────────────────────────────────────────────────── */
+@layer components {
+  .page-shell {
+    width: 100%;
+    max-width: 1240px;
+    margin: 0 auto;
+    padding: 20px 24px 56px;
+  }
+
+  /* La tarjeta: superficie, filete y sombra corta. */
+  .card,
+  .glass-panel,
+  .soft-panel {
+    background-color: var(--card);
+    background-image: var(--brillo-tarjeta);
+    background-repeat: no-repeat;
+    border: 1px solid var(--line);
+    box-shadow: var(--shadow);
+    transition: background-color var(--t-med), border-color var(--t-med);
+  }
+  .card {
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+
+  /* Título de tarjeta: la voz de los títulos, corto. */
+  .card-title {
+    margin: 0;
+    font-family: var(--display);
+    font-size: 15.5px;
+    font-weight: 650;
+    letter-spacing: -0.008em;
+    color: var(--ink);
+  }
+
+  /* Rótulo de dato: la sans en versalitas (como los encabezados de tabla). */
+  .eyebrow,
+  .rotulo {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .section-title {
+    font-size: clamp(1.25rem, 2vw, 1.6rem);
+    line-height: 1.15;
+  }
+
+  /* ── La barra superior: vidrio y, debajo, el espectro ── */
+  .topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: color-mix(in srgb, var(--bg) 82%, transparent);
+    backdrop-filter: blur(14px) saturate(1.5);
+    -webkit-backdrop-filter: blur(14px) saturate(1.5);
+    border-bottom: 1px solid var(--line);
+  }
+  .topbar::after {
+    content: "";
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: -1px;
+    height: 2px;
+    background: var(--espectro);
+    opacity: 0.9;
+    pointer-events: none;
+  }
+  .marca {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 9px;
+    background-color: var(--accent);
+    background-image: var(--grad-marca);
+    color: var(--on-accent);
+    flex-shrink: 0;
+  }
+
+  /* ── Botones ──
+     Un solo relleno por vista: LA acción (Subir, Entrar). El resto,
+     secundarios. Miden ≥ 40 px en escritorio y ≥ 44 px en el teléfono. */
+  .app-button-primary,
+  .app-button-secondary,
+  .app-button-ghost,
+  .app-button-danger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 40px;
+    padding: 8px 15px;
+    border-radius: var(--radius-ctl);
+    border: 1px solid transparent;
+    font-size: 14px;
+    font-weight: 650;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+    transition: background-color var(--t-fast), border-color var(--t-fast), box-shadow var(--t-fast),
+      color var(--t-fast), transform 90ms ease, filter var(--t-fast);
+  }
+  /* El relleno: el degradado de marca sobre su color sólido (el sólido es
+     el que mide el contraste). */
+  .app-button-primary {
+    background-color: var(--accent);
+    background-image: var(--grad-boton);
+    color: var(--on-accent);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22),
+      0 8px 20px -10px color-mix(in srgb, var(--accent) 75%, transparent);
+  }
+  .app-button-primary:hover {
+    background-image: none;
+    background-color: var(--accent-2);
+    filter: brightness(1.05);
+  }
+  .app-button-secondary {
+    background-color: var(--surface-2);
+    color: var(--ink);
+    border-color: var(--rule);
+  }
+  .app-button-secondary:hover {
+    background-color: var(--surface-3);
+    border-color: var(--field-border);
+  }
+  .app-button-ghost {
+    background-color: transparent;
+    color: var(--muted);
+  }
+  .app-button-ghost:hover {
+    background-color: var(--surface-2);
+    color: var(--ink);
+  }
+  .app-button-danger {
+    background-color: var(--danger);
+    color: var(--danger-on);
+  }
+  .app-button-danger:hover {
+    filter: brightness(0.94);
+  }
+  .app-button-primary:active:not(:disabled),
+  .app-button-secondary:active:not(:disabled),
+  .app-button-ghost:active:not(:disabled),
+  .app-button-danger:active:not(:disabled) {
+    transform: translateY(1px) scale(0.985);
+  }
+  .app-button-primary:disabled,
+  .app-button-secondary:disabled,
+  .app-button-ghost:disabled,
+  .app-button-danger:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+    filter: saturate(0.4);
+    box-shadow: none;
+  }
+  .app-button-primary:focus-visible,
+  .app-button-secondary:focus-visible,
+  .app-button-ghost:focus-visible,
+  .app-button-danger:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    box-shadow: var(--focus);
+  }
+  /* Botón chico (filas, tarjetas): mismo dibujo, blanco táctil ampliado. */
+  .btn-sm {
+    min-height: 32px;
+    padding: 5px 11px;
+    font-size: 13px;
+  }
+
+  /* Botón de solo ícono (tema, campana, menú): 40 px; 44 en el teléfono. */
+  .icon-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    flex-shrink: 0;
+    border-radius: var(--radius-ctl);
+    border: 1px solid var(--rule);
+    background-color: var(--surface-2);
+    color: var(--muted);
+    transition: background-color var(--t-fast), color var(--t-fast), border-color var(--t-fast);
+  }
+  .icon-btn:hover {
+    color: var(--ink);
+    background-color: var(--surface-3);
+    border-color: var(--field-border);
+  }
+  .icon-btn-plain {
+    border-color: transparent;
+    background-color: transparent;
+  }
+
+  /* Acción discreta dentro de una tarjeta (favorito, comentarios, editar). */
+  .accion-tarjeta {
+    position: relative;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    color: var(--muted);
+    transition: background-color var(--t-fast), color var(--t-fast);
+  }
+  .accion-tarjeta:hover {
+    background-color: var(--surface-2);
+    color: var(--ink);
+  }
+  /* El blanco táctil crece sin cambiar el dibujo. */
+  .accion-tarjeta::after {
+    content: "";
+    position: absolute;
+    inset: -6px;
+  }
+
+  /* Enlace que cubre la tarjeta entera: toda la tarjeta abre, y el foco
+     sigue siendo un solo control con nombre. */
+  .enlace-tarjeta::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    z-index: 1;
+  }
+  .enlace-tarjeta:focus-visible {
+    outline: none;
+  }
+  .enlace-tarjeta:focus-visible::after {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── Control segmentado (Grilla/Lista, Recientes/Favoritos) ── */
+  .seg {
+    display: inline-flex;
+    padding: 3px;
+    gap: 2px;
+    border-radius: var(--radius-ctl);
+    background-color: var(--surface-2);
+    border: 1px solid var(--line);
+  }
+  .seg > button {
+    display: inline-flex;
+    flex: 1 1 auto;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 32px;
+    padding: 4px 12px;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    transition: background-color var(--t-fast), color var(--t-fast);
+  }
+  .seg > button:hover {
+    color: var(--ink);
+  }
+  .seg > button[aria-pressed="true"] {
+    background-color: var(--card);
+    color: var(--ink);
+    box-shadow: 0 1px 2px rgba(17, 23, 39, 0.12), 0 0 0 1px var(--line);
+  }
+
+  /* ── Campos ── */
+  .app-input,
+  .app-select,
+  .app-textarea {
+    width: 100%;
+    min-height: 40px;
+    border-radius: var(--radius-ctl);
+    border: 1px solid var(--field-border);
+    background-color: var(--campo);
+    color: var(--ink);
+    padding: 8px 12px;
+    font: inherit;
+    font-size: 14px;
+    transition: border-color var(--t-fast), box-shadow var(--t-fast);
+  }
+  .app-input:hover,
+  .app-select:hover,
+  .app-textarea:hover {
+    border-color: var(--muted);
+  }
+  .app-input:focus,
+  .app-select:focus,
+  .app-textarea:focus {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: var(--focus);
+  }
+  .app-input::placeholder,
+  .app-textarea::placeholder {
+    color: var(--placeholder);
+    opacity: 1;
+  }
+  .app-input-with-icon {
+    padding-left: 38px;
+  }
+  .app-file-input {
+    width: 100%;
+    border-radius: var(--radius-ctl);
+    border: 1px solid var(--field-border);
+    background-color: var(--campo);
+    color: var(--muted);
+    padding: 6px;
+  }
+  .app-file-input::file-selector-button {
+    margin-right: 12px;
+    border: 1px solid var(--rule);
+    border-radius: 8px;
+    background-color: var(--surface-2);
+    color: var(--ink);
+    padding: 6px 12px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .field-label {
+    display: block;
+    margin-bottom: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  /* ── Avisos (.notice de Preinforme): el fondo dice qué tipo de mensaje es ── */
+  .notice,
+  .status-error,
+  .status-success,
+  .status-warning,
+  .status-info {
+    display: block;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--warn);
+    background-color: var(--hl-warn);
+    color: var(--warn-ink);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  .status-error {
+    border-color: var(--danger);
+    background-color: var(--hl-danger);
+    color: var(--danger-ink);
+  }
+  .status-success {
+    border-color: var(--ok);
+    background-color: var(--hl-ok);
+    color: var(--ok-ink);
+  }
+  .status-info {
+    border-color: var(--info);
+    background-color: var(--hl-info);
+    color: var(--info-ink);
+  }
+
+  /* ── Insignias: píldoras con un filete del propio tono ── */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 1px 9px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.6;
+    letter-spacing: 0.01em;
+    white-space: nowrap;
+  }
+  .badge-muted {
+    background-color: var(--surface-2);
+    color: var(--muted);
+    border-color: var(--line);
+  }
+  .badge-ok {
+    background-color: var(--ok-bg);
+    color: var(--ok-ink);
+    border-color: color-mix(in srgb, var(--ok) 30%, transparent);
+  }
+  .badge-warn {
+    background-color: var(--warn-bg);
+    color: var(--warn-ink);
+    border-color: color-mix(in srgb, var(--warn) 30%, transparent);
+  }
+  .badge-danger {
+    background-color: var(--danger-bg);
+    color: var(--danger-ink);
+    border-color: color-mix(in srgb, var(--danger) 30%, transparent);
+  }
+  .badge-info {
+    background-color: var(--info-bg);
+    color: var(--info-ink);
+    border-color: color-mix(in srgb, var(--info) 30%, transparent);
+  }
+  /* El tipo de archivo lleva SU tono (llega por --m, ver utils/tipoDeArchivo.js). */
+  .badge.tipo {
+    color: color-mix(in srgb, var(--m, var(--muted)) 72%, var(--ink));
+    background-color: color-mix(in srgb, var(--m, var(--muted)) 14%, var(--card));
+    border-color: color-mix(in srgb, var(--m, var(--muted)) 36%, transparent);
+  }
+  .glifo-tipo {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    border-radius: 10px;
+    color: color-mix(in srgb, var(--m, var(--muted)) 80%, var(--ink));
+    background-color: color-mix(in srgb, var(--m, var(--muted)) 14%, var(--card));
+  }
+  .tipo-pdf { --m: var(--mod-interv); }
+  .tipo-word { --m: var(--mod-tc); }
+  .tipo-excel { --m: var(--mod-eco); }
+  .tipo-pptx { --m: var(--mod-rx); }
+  .tipo-image { --m: var(--mod-mamo); }
+  .tipo-video,
+  .tipo-video_link { --m: var(--mod-rm); }
+  .tipo-audio { --m: var(--mod-mixta); }
+  .tipo-generic_link { --m: var(--accent); }
+  .tipo-archive,
+  .tipo-other { --m: var(--muted); }
+  .tipo-carpeta { --m: var(--accent); }
+
+  .kbd {
+    font-family: var(--mono);
+    font-size: 10.5px;
+    color: var(--muted);
+    border: 1px solid var(--line);
+    border-bottom-width: 2px;
+    border-radius: 4px;
+    padding: 1px 5px;
+    background-color: var(--surface-2);
+  }
+
+  /* ── Estado vacío: qué pasa y qué hacer ── */
+  .empty-state {
+    text-align: center;
+    padding: 32px 18px;
+    color: var(--muted);
+    border: 1px dashed var(--rule);
+    border-radius: var(--radius);
+    background-color: color-mix(in srgb, var(--surface-2) 55%, transparent);
+  }
+  .empty-state .es-title {
+    font-family: var(--display);
+    font-size: 16px;
+    font-weight: 650;
+    color: var(--ink);
+    margin: 0 0 4px;
+  }
+  .empty-state .es-hint {
+    font-size: 13.5px;
+    margin: 0 auto;
+    max-width: 46ch;
+  }
+
+  /* Esqueleto de carga: una barra que respira, sin parpadeo brusco. */
+  .esqueleto {
+    border-radius: var(--radius);
+    background-color: var(--surface-2);
+    background-image: linear-gradient(90deg, transparent, color-mix(in srgb, var(--surface-3) 80%, transparent), transparent);
+    background-size: 200% 100%;
+    animation: esqueleto 1.4s ease-in-out infinite;
+  }
+  @keyframes esqueleto {
+    from { background-position: 150% 0; }
+    to { background-position: -50% 0; }
+  }
+
+  .spinner {
+    display: inline-block;
+    width: 16px;
+    height: 16px;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    border-radius: 50%;
+    animation: girar 0.7s linear infinite;
+  }
+  @keyframes girar {
+    to { transform: rotate(360deg); }
+  }
+
+  /* ── Soltar archivos sobre la carpeta ── */
+  .zona-soltar {
+    position: fixed;
+    inset: 0;
+    z-index: 80;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background-color: color-mix(in srgb, var(--bg) 70%, transparent);
+    backdrop-filter: blur(3px);
+    pointer-events: none;
+  }
+  .zona-soltar > div {
+    width: min(520px, 100%);
+    padding: 36px 24px;
+    text-align: center;
+    border-radius: var(--radius);
+    border: 2px dashed var(--accent);
+    background-color: var(--card);
+    box-shadow: var(--shadow-lg);
+  }
+
+  /* ── La puerta (login, SSO): tres luces del espectro sobre el grafito,
+     y la hoja encima. Igual en los dos temas, como en Preinforme. ── */
+  .login-wrap {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    min-height: 100vh;
+    padding: 24px 14px;
+    background-color: var(--sidebar-bg);
+    background-image: radial-gradient(700px 420px at 50% -8%, rgba(98, 182, 255, 0.2), transparent 68%),
+      radial-gradient(520px 360px at 18% 108%, rgba(69, 214, 181, 0.14), transparent 70%),
+      radial-gradient(520px 360px at 86% 104%, rgba(183, 156, 255, 0.12), transparent 70%);
+  }
+  .login-card {
+    position: relative;
+    width: min(400px, calc(100vw - 28px));
+    padding: 32px 30px 28px;
+    border-radius: 20px;
+    background-color: var(--card);
+    border: 1px solid var(--sidebar-line);
+    box-shadow: 0 1px 0 rgba(0, 0, 0, 0.35), 0 30px 60px -30px rgba(0, 0, 0, 0.8);
+  }
+  /* El espectro asoma sobre el borde de la hoja. */
+  .login-card::before {
+    content: "";
+    position: absolute;
+    left: 22px;
+    right: 22px;
+    top: -1px;
+    height: 2px;
+    border-radius: 2px;
+    background: var(--espectro);
+  }
+  .login-eyebrow {
+    margin: 0;
+    text-align: center;
+    font-size: 10.5px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  /* Lo que va fuera de la hoja, sobre el grafito (7,2:1 o más). */
+  .login-pie {
+    max-width: 400px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--sidebar-ink);
+  }
+  .login-pie a {
+    color: var(--sidebar-ink);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  .login-pie a:focus-visible {
+    outline-color: var(--sidebar-ink);
+  }
+
+  .auth-link {
+    color: var(--accent-ink);
+    font-weight: 600;
+    text-underline-offset: 3px;
+  }
+  .auth-link:hover {
+    text-decoration: underline;
+  }
+
+  /* ── Tablas: encabezado en la voz de los rótulos, fila que se enciende ── */
+  .app-table-shell {
+    overflow: hidden;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    background-color: var(--card);
+    box-shadow: var(--shadow);
+  }
+  .app-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+  }
+  .app-table th {
+    padding: 10px 12px;
+    background-color: var(--surface-2);
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    text-align: left;
+    border-bottom: 1px solid var(--rule);
+  }
+  .app-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: middle;
+    font-variant-numeric: tabular-nums;
+  }
+  .app-table tbody tr:last-child > td {
+    border-bottom-color: transparent;
+  }
+  .app-table tbody tr:hover {
+    background-color: color-mix(in srgb, var(--accent) 7%, var(--surface-2));
+  }
+  .app-table tbody tr:hover > td:first-child {
+    box-shadow: inset 2px 0 0 var(--accent);
+  }
+  .table-action {
+    color: var(--accent-ink);
+    font-weight: 600;
+  }
+  .table-action-danger {
+    color: var(--danger);
+    font-weight: 600;
+  }
+
+  .tooltip-on-top {
+    z-index: 60 !important;
+    border-radius: 10px !important;
+    padding: 0.7rem 0.85rem !important;
+    background-color: var(--ink) !important;
+    color: var(--card) !important;
+    box-shadow: var(--shadow-lg);
+    font-size: 12.5px !important;
+  }
+
+  /* ── Plan de adopción: estantes, chips de tipo y pestañas ──
+     Cada estante toma un tono del espectro (por --m), como los tipos de
+     archivo: el mismo estante, el mismo color en todas partes. */
+  .estante-neuro { --m: var(--mod-rm); }
+  .estante-torax { --m: var(--mod-tc); }
+  .estante-abdomen { --m: var(--mod-eco); }
+  .estante-msk { --m: var(--mod-rx); }
+  .estante-mama { --m: var(--mod-mamo); }
+  .estante-vascular { --m: var(--mod-interv); }
+  .estante-cuello { --m: var(--mod-mixta); }
+  .estante-otro { --m: var(--accent); }
+
+  /* Tarjeta de un estante: toda la tarjeta es el enlace. */
+  .tarjeta-estante {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 88px;
+    padding: 16px;
+    border-radius: var(--radius);
+    border: 1px solid var(--line);
+    border-left: 4px solid color-mix(in srgb, var(--m, var(--accent)) 70%, transparent);
+    background-color: var(--card);
+    box-shadow: var(--shadow);
+    color: var(--ink);
+    text-decoration: none;
+    transition: border-color var(--t-fast), transform 90ms ease;
+  }
+  .tarjeta-estante:hover {
+    border-color: color-mix(in srgb, var(--m, var(--accent)) 55%, var(--line));
+  }
+  .tarjeta-estante:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .tarjeta-estante .cifra {
+    font-family: var(--display);
+    font-size: 24px;
+    font-weight: 700;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Pestañas de página (Estantes / Colecciones; las del panel Orden). */
+  .pestanas {
+    display: flex;
+    gap: 4px;
+    overflow-x: auto;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 18px;
+  }
+  .pestanas > a,
+  .pestanas > button {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 14px;
+    margin-bottom: -1px;
+    border-bottom: 2px solid transparent;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--muted);
+    text-decoration: none;
+    white-space: nowrap;
+    transition: color var(--t-fast), border-color var(--t-fast);
+  }
+  .pestanas > a:hover,
+  .pestanas > button:hover {
+    color: var(--ink);
+  }
+  .pestanas > a[aria-current="page"],
+  .pestanas > button[aria-selected="true"] {
+    color: var(--accent-ink);
+    border-bottom-color: var(--accent);
+  }
+  .pestanas .cuenta {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 0 7px;
+    border-radius: 999px;
+    background-color: var(--surface-2);
+    color: var(--muted);
+    border: 1px solid var(--line);
+  }
+
+  /* Chips para elegir (tipo de material, estante en la subida). */
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 0 13px;
+    border-radius: 999px;
+    border: 1px solid var(--field-border);
+    background-color: var(--card);
+    color: var(--ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    transition: background-color var(--t-fast), border-color var(--t-fast), color var(--t-fast);
+  }
+  .chip:hover {
+    border-color: var(--accent);
+  }
+  .chip[aria-pressed="true"],
+  .chip[aria-checked="true"] {
+    background-color: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent-ink);
+  }
+  .chip .cuenta {
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    font-variant-numeric: tabular-nums;
+  }
+  .chip[aria-pressed="true"] .cuenta,
+  .chip[aria-checked="true"] .cuenta {
+    color: var(--accent-ink);
+  }
+  .chip:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  /* El texto que solo leen los lectores de pantalla. */
+  .solo-lector {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* ── Teléfono: blancos de toque de 44 px y campos de 16 px (iOS no
+   amplía la página al enfocar) ── */
+@media (max-width: 767.98px) {
+  .page-shell {
+    padding: 0 14px 96px;
+  }
+  .app-button-primary,
+  .app-button-secondary,
+  .app-button-ghost,
+  .app-button-danger {
+    min-height: 44px;
+  }
+  .btn-sm {
+    min-height: 40px;
+  }
+  .icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+  .seg > button {
+    min-height: 40px;
+  }
+  .chip {
+    min-height: 44px;
+  }
+  .app-input,
+  .app-select,
+  .app-textarea {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .accion-tarjeta {
+    width: 36px;
+    height: 36px;
+  }
+  .accion-tarjeta::after {
+    inset: -4px;
+  }
+}
+
+/* ── Editor de texto (Tiptap) ── */
+.tiptap-content {
+  outline: none;
+}
+.tiptap-content p {
+  margin: 0 0 0.5em 0;
+}
+.tiptap-content p:last-child {
+  margin-bottom: 0;
+}
+.tiptap-content h2 {
+  font-size: 1.25rem;
+  font-weight: 600;
+  margin: 0.8em 0 0.4em 0;
+  color: var(--ink);
+}
+.tiptap-content h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0.7em 0 0.3em 0;
+  color: var(--ink);
+}
+.tiptap-content ul,
+.tiptap-content ol {
+  margin: 0 0 0.5em 1.4em;
+  padding: 0;
+}
+.tiptap-content ul {
+  list-style: disc;
+}
+.tiptap-content ol {
+  list-style: decimal;
+}
+.tiptap-content li {
+  margin-bottom: 0.2em;
+}
+.tiptap-content blockquote {
+  margin: 0.5em 0;
+  padding-left: 0.9em;
+  border-left: 3px solid var(--rule);
+  color: var(--muted);
+  font-style: italic;
+}
+.tiptap-content a {
+  color: var(--accent-ink);
+  text-decoration: underline;
+}
+.tiptap-content strong {
+  font-weight: 700;
+}
+.tiptap-content u {
+  text-decoration: underline;
+}
+.tiptap-content p.is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  color: var(--placeholder);
+  pointer-events: none;
+  height: 0;
+  float: left;
+}
+
+/* Menos movimiento: nada se anima. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
